@@ -23,7 +23,7 @@ function height(x, z) {
   h = h * (1 - quay(x, z)) + 0.26 * quay(x, z);
   return h;
 }
-const PAL = { sand: C('#ecd29a'), sand2: C('#dcbc84'), wet: C('#b69a6a'), wet2: C('#9c8460'), concrete: C('#a8a49c'), conc2: C('#8e8a84') };
+const PAL = { sand: C('#e4c892'), sand2: C('#d4b27c'), wet: C('#b69a6a'), wet2: C('#9c8460'), concrete: C('#a8a49c'), conc2: C('#8e8a84') };
 function color(x, z, out) {
   const n = fbm(x * 0.4 + 5, z * 0.4), n2 = fbm(x * 1.6, z * 1.6);
   out.copy(PAL.sand).lerp(PAL.sand2, smooth(0.35, 0.7, n));
@@ -60,7 +60,7 @@ function paintTile(g, S, v, R) {
     bevel(g, S, 1.0, 'rgba(40,25,10,0.6)');
   } else {
     // arena de playa
-    g.fillStyle = v === 2 ? '#f2dba6' : '#dcbd86'; g.fillRect(0, 0, S, S);
+    g.fillStyle = v === 2 ? '#e2c48a' : '#c49e66'; g.fillRect(0, 0, S, S);
     for (let i = 0; i < 8; i++) blot(g, R() * S, R() * S, S * (0.12 + R() * 0.2), R() < 0.5 ? 'rgba(255,250,225,0.25)' : 'rgba(170,130,80,0.15)');
     for (let i = 0; i < 900; i++) { g.fillStyle = R() < 0.5 ? 'rgba(140,100,60,0.25)' : 'rgba(255,255,245,0.4)'; g.fillRect(R() * S, R() * S, 1.6, 1.6); }
     // conchas y guijarros
@@ -123,7 +123,7 @@ export function buildPuerto() {
     // arena cada vez más mojada hacia la derecha (más oscura y fría)
     tint: (c, r, col) => {
       const w = c <= 3 ? 0 : (c - 3) / 5;
-      col.setRGB(1 - w * 0.3, 1 - w * 0.27, 1 - w * 0.16).multiplyScalar(0.97 + R() * 0.05);
+      col.setRGB(1 - w * 0.38, 1 - w * 0.34, 1 - w * 0.2).multiplyScalar(0.97 + R() * 0.05);
     },
   });
   boardSlab(b, 0x8a6a42, 0xb99a68);
@@ -231,9 +231,9 @@ export function buildPuerto() {
     b.add(geo.hemi(), 0x5f6e34, [0, 0.36, 0], 0, [0.16, 0.12, 0.16]);
     b.add(geo.cyl(6), 0x7a5a36, [0.05, 0.6, 0], 0, [0.008, 0.3, 0.008]);
   });
-  b.group([5.4, height(5.4, 6.0), 6.0], [0.15, 0, -0.1], 1, () => b.add(geo.cyl(6), 0xe8e4dc, [0, 0.6, 0], 0, [0.02, 1.2, 0.02]));
+  b.group([7.25, height(7.25, 6.45), 6.45], [0.15, 0, -0.1], 1, () => b.add(geo.cyl(6), 0xe8e4dc, [0, 0.4, 0], 0, [0.02, 0.8, 0.02]));
   b.add(geo.torus(0.3, 8, 20), 0xf04a3a, [3.4, height(3.4, 6.05) + 0.03, 6.05], [Math.PI / 2, 0, 0.3], 0.17);
-  b.add(geo.rbox(0.9, 0.03, 0.4, 0.01), 0x3aa8b8, [6.2, height(6.2, 6.2) + 0.02, 6.2], [0, 0.4, 0]); // toalla
+  b.add(geo.rbox(0.9, 0.03, 0.4, 0.01), 0x3aa8b8, [6.1, height(6.1, 6.3) + 0.02, 6.3], [0, 0.4, 0]); // toalla
   b.group([8.3, height(8.3, 5.85), 5.85], [0, -0.5, 0], 1, () => { // cangrejo con casco
     b.add(geo.sph(10, 8), 0xe8502e, [0, 0.05, 0], 0, [0.1, 0.05, 0.08]);
     for (const sx of [-1, 1]) { b.add(geo.sph(8, 6), 0xe8502e, [sx * 0.13, 0.06, 0.06], 0, [0.04, 0.03, 0.035]); b.add(geo.cyl(6), 0x2a2a2a, [sx * 0.03, 0.11, 0.05], 0, [0.008, 0.05, 0.008]); b.add(geo.sph(6, 4), 0xffffff, [sx * 0.03, 0.14, 0.05], 0, 0.015); }
@@ -327,7 +327,7 @@ export function buildPuerto() {
   // sombrilla a rayas
   {
     const um = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.22, 12, 1, true), toon(0xffffff, { map: stripeTexture('#e8402e', '#f6f0e0', 'gvz_port_umb'), side: THREE.DoubleSide }));
-    um.position.set(5.4 + 0.18 * 0.6, height(5.4, 6.0) + 1.24, 6.0); um.rotation.set(0.15, 0, -0.1); um.castShadow = true;
+    um.position.set(7.3, height(7.3, 6.5) + 0.82, 6.5); um.scale.setScalar(0.75); um.rotation.set(0.15, 0, -0.1); um.castShadow = true;
     outline(um); root.add(um);
   }
   signBoard(root, harborSign(), 0.42, 0.42, [9.4, height(9.4, -0.8) + 0.62, -0.8], [0, -0.3, 0.04], 0xe8ecf0);

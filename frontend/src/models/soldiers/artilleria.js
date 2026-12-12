@@ -48,7 +48,7 @@ export function build() {
   const mSteel = toon(0xffffff, { map: metalTex('artSteel', '#5a6450', { repeat: true }), rim: 0xe0ffd0, rimStrength: 0.4 });
   const mDark = toon(0x2e3328, { rimStrength: 0.35 });
   const mIron = toon(0x3e4552, { rim: 0xc8d8ff, rimStrength: 0.4 });
-  const mTire = toon(0xffffff, { map: rep(tireTex(), 2, 1), rimStrength: 0.2 });
+  const mTire = toon(0x2e2a2c, { rim: 0x9a9aa8, rimStrength: 0.3 });
   const mBrass = toon(PAL.brass, { rim: 0xfff0c0, rimStrength: 0.55 });
   const mShellTip = toon(0x5a6a2a);
   const mRed = toon(0xd8322a);
@@ -69,7 +69,8 @@ export function build() {
   const mCord = toon(0xe8dcb8);
 
   // ---------- Obús ----------
-  const gun = grp(body);          // todo el obús (salta al disparar)
+  const gunS = grp(body, [0.1, 0, -0.04]); gunS.scale.setScalar(1.25);
+  const gun = grp(gunS);          // todo el obús (salta al disparar)
   const carriage = grp(gun);
   // eje y ruedas
   mesh(carriage, cyl(0.03, 0.03, 0.56, 12), mDark, [-0.02, 0.17, 0], [Math.PI / 2, 0, 0]);
@@ -123,7 +124,7 @@ export function build() {
   mesh(elev, torus(0.04, 0.008, 6, 18), mRed, [0, 0, 0]);
   mesh(elev, cyl(0.006, 0.006, 0.08, 6), mDark, [0, 0, 0], [0, 0, Math.PI / 2]).userData.noOutline = true;
   // pila de obuses
-  const shells = grp(body, [-0.2, 0, -0.27]);
+  const shells = grp(body, [-0.45, 0, -0.2]);
   bake(shells, mBrass, (q) => { for (const [x, z, y] of [[0, 0, 0], [0.08, 0.02, 0], [0.04, 0.01, 0.06]]) mesh(q, cyl(0.035, 0.035, 0.12, 14), mBrass, [x, 0.035 + y, z], [Math.PI / 2, 0.3, 0]); });
   bake(shells, mShellTip, (q) => { for (const [x, z, y] of [[0, 0, 0], [0.08, 0.02, 0], [0.04, 0.01, 0.06]]) mesh(q, new THREE.ConeGeometry(0.035, 0.07, 14), mShellTip, [x - 0.03, 0.035 + y, z + 0.09], [Math.PI / 2, 0.3, 0]); });
   // fogonazo y humo
@@ -136,10 +137,10 @@ export function build() {
   const mRing = glow(0xd8d4cc, 1.0, { transparent: true, opacity: 0.8, depthWrite: false });
   const ring = mesh(barrel, puffyTorus(0.08, 0.035, 10, 0.5, 8, 40), mRing, [0.8, 0, 0], [0, Math.PI / 2, 0]);
   ring.userData.noOutline = true; ring.visible = false;
-  const smoke = puffs(body, [0.5, 0.55, 0], 4, { r: 0.06, up: 0.4, speed: 0.9, color: 0xb0aca4, bright: 0.85, alpha: 0.55, drift: 0.12 });
+  const smoke = puffs(body, [0.75, 0.7, -0.04], 4, { r: 0.06, up: 0.4, speed: 0.9, color: 0xb0aca4, bright: 0.85, alpha: 0.55, drift: 0.12 });
 
   // ---------- Artillero Tapón ----------
-  const gn = grp(body, [-0.16, 0, 0.3]);
+  const gn = grp(body, [-0.34, 0, 0.3]);
   const gb = grp(gn);
   bootsBaked(gb, { legMat: mPants, bootMat: mBoot, soleMat: mSole, hipY: 0.13, gap: 0.075, legR: 0.052, bootScale: 0.9 });
   const torso = grp(gb, [0, 0.1, 0]);
@@ -188,7 +189,7 @@ export function build() {
       wheels.forEach((w) => w.rotation.set(0, 0, 0));
       // --- idle: el artillero se balancea silbando, mira el cielo, ajusta el volante ---
       const br = Math.sin(t * 2.2);
-      gn.position.set(-0.16, 0, 0.3); gn.rotation.set(0, 0.2, 0);
+      gn.position.set(-0.34, 0, 0.3); gn.rotation.set(0, 0.35, 0);
       gb.position.set(0, 0, 0); gb.rotation.set(0, 0, 0); gb.scale.set(1, 1, 1);
       torso.rotation.set(br * 0.03, 0, Math.sin(t * 1.1) * 0.04);
       torso.scale.set(1 + br * 0.015, 1 - br * 0.01, 1 + br * 0.015);

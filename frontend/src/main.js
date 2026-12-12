@@ -41,7 +41,13 @@ function ponerCampo(tema) {
   if (field) { stage.scene.remove(field.root); field.root.traverse((o) => { o.geometry && o.geometry.dispose(); }); }
   field = buildField(tema); field.tema = tema;
   stage.scene.add(field.root);
-  if (field.root.userData.fog) stage.scene.fog = field.root.userData.fog;
+  const f = field.root.userData.fog;
+  if (f) { stage.scene.fog = f; field.fogBase = { color: f.color.clone(), near: f.near, far: f.far }; }
+}
+// El ambiente de luz del mundo pisa la niebla; si el escenario trae la suya, se respeta.
+function nieblaDelCampo() {
+  const b = field && field.fogBase, f = stage.scene.fog;
+  if (b && f) { f.color.copy(b.color); f.near = b.near; f.far = b.far; }
 }
 let decor = [];
 
@@ -125,6 +131,7 @@ async function startGame(cinematic) {
   const nivel = { ...actual.nivel, soldados: actual.soldados };
   ponerCampo(TEMAS[(nivel.mundo || 1) - 1] || 'trinchera');
   aplicarAmbiente(stage, nivel.ambiente);
+  nieblaDelCampo();
   hud.buildCards(nivel.soldados);
   game = new Game({ stage, hud, audio, nivel, camRig: rig });
   hud.onSelect = (id) => game && game.select(id);

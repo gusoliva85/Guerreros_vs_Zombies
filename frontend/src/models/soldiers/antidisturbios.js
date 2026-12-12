@@ -56,11 +56,11 @@ export function build() {
   const mArmorL = toon(0x3a4660, { rim: 0x9ab4ff, rimStrength: 0.45 });
   const mHelmet = toon(0xffffff, { map: metalTex('antiHelm', '#26324e', { paint: (g, s) => { g.fillStyle = '#f4f0e0'; g.font = `900 ${s * 0.12}px Arial Black`; g.textAlign = 'center'; g.fillText('PM', s * 0.5, s * 0.6); } }), rim: 0xb4c8ff, rimStrength: 0.6 });
   const mVisor = toon(0x8ac8f0, { transparent: true, opacity: 0.45, rim: 0xffffff, rimStrength: 1.0, depthWrite: false, side: THREE.DoubleSide });
-  const mSkin = toon(PAL.skin, { rim: 0xffd8b0, rimStrength: 0.32 });
+  const mSkin = toon(PAL.skinTan, { rim: 0xffd8b0, rimStrength: 0.32 });
   const mBlush = toon(PAL.blush, { rimStrength: 0 });
   const mBrow = toon(0x3a2416);
   const mShieldTex = [0, 1, 2].map(shieldTex);
-  const mShield = toon(0xffffff, { map: mShieldTex[0], transparent: true, opacity: 0.72, rim: 0xffffff, rimStrength: 0.9, depthWrite: false, side: THREE.DoubleSide });
+  const mShield = toon(0xffffff, { map: mShieldTex[0], transparent: true, opacity: 0.55, rim: 0xffffff, rimStrength: 0.9, depthWrite: false, side: THREE.DoubleSide });
   const mRubber = toon(0x1a1c22, { rimStrength: 0.4 });
   const mBand = toon(0xffffff, { map: paintedTexture('antiBand', 256, (g, s) => {
     g.fillStyle = '#16181e'; g.fillRect(0, 0, s, s);
@@ -98,8 +98,8 @@ export function build() {
 
   // casco antidisturbios con visera levantada y cubrenuca
   const helm = grp(head, [0, 0.03, 0]);
-  const helmMesh = mesh(helm, new THREE.SphereGeometry(0.215, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), mHelmet, [-0.005, 0.0, 0], [0, 0, 0.05], [1.03, 1.0, 1.04]);
-  mesh(helm, torus(0.205, 0.016, 8, 36), mArmor, [-0.01, -0.03, 0], [Math.PI / 2, 0, 0.12], [1.03, 1.06, 1]);
+  const helmMesh = mesh(helm, new THREE.SphereGeometry(0.215, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.45), mHelmet, [-0.005, 0.03, 0], [0, 0, 0.05], [1.03, 1.0, 1.04]);
+  mesh(helm, torus(0.21, 0.016, 8, 36), mArmor, [0.0, 0.1, 0], [Math.PI / 2, 0, 0.05], [1.03, 1.06, 1]);
   mesh(helm, new THREE.CylinderGeometry(0.22, 0.25, 0.12, 24, 1, true, Math.PI * 1.1, Math.PI * 0.8), mArmor, [-0.01, -0.09, 0], [0, 0, 0.1]);
   const visorPiv = grp(helm, [0, 0.02, 0]);
   const visor = mesh(visorPiv, new THREE.SphereGeometry(0.235, 24, 10, Math.PI * 0.65, Math.PI * 0.7, Math.PI * 0.08, Math.PI * 0.3), mVisor, [0, 0, 0], [0, 0, 0]);
@@ -113,9 +113,9 @@ export function build() {
   const sweat = mesh(head, lumpy(sph(0.018, 10, 8), 0.05, 10), mSweat, [0.08, 0.08, -0.17], [0, 0, 0], [0.8, 1.3, 0.8]);
 
   // ---------- Escudo ----------
-  const shield = grp(body, [0.25, 0.36, -0.01]);
+  const shield = grp(body, [0.26, 0.3, -0.07]);
   const shIn = grp(shield);
-  const RS = 0.55, TH = 0.82, SH = 0.56;
+  const RS = 0.55, TH = 0.8, SH = 0.5;
   const shGeo = new THREE.CylinderGeometry(RS, RS, SH, 24, 1, true, Math.PI / 2 - TH / 2, TH);
   mesh(shIn, shGeo, mShield, [-RS, 0, 0]).userData.noOutline = true;
   const bandGeo = new THREE.CylinderGeometry(RS + 0.004, RS + 0.004, 0.1, 24, 1, true, Math.PI / 2 - TH * 0.46, TH * 0.92);
@@ -183,12 +183,12 @@ export function build() {
       torso.scale.set(1 + br * 0.012, 1 + br * (0.02 + tired * 0.012), 1 + br * 0.012);
       torso.rotation.set(0, 0, -0.03 + br * 0.012 + tired * 0.03);
       body.rotation.z = Math.sin(t * 1.0) * 0.015;
-      shield.position.set(0.25, 0.36, -0.01); shield.rotation.set(0, 0.12, Math.sin(t * 1.4) * 0.015);
+      shield.position.set(0.26, 0.3, -0.07); shield.rotation.set(0, 0.12, Math.sin(t * 1.4) * 0.015);
       shIn.position.set(0, 0, 0); shIn.scale.set(1, 1, 1);
       const tap = Math.max(0, Math.sin(t * 3.2));
       const tapS = Math.pow(tap, 6);
-      batonG.position.set(0.12, 0.3 + tapS * 0.03, 0.24); batonG.rotation.set(0.2, 0, -0.5 - tapS * 0.5);
-      head.rotation.set(Math.sin(t * 0.6) * 0.03, -0.2 + Math.sin(t * 0.4) * 0.12, 0.03);
+      batonG.position.set(0.06, 0.24 + tapS * 0.03, 0.27); batonG.rotation.set(0.5, 0, 0.6 - tapS * 0.5);
+      head.rotation.set(Math.sin(t * 0.6) * 0.03, -0.6 + Math.sin(t * 0.4) * 0.12, 0.03);
       visorPiv.rotation.set(0, 0, 0.0);
       sweat.position.set(0.08, 0.08 - ((t * 0.4) % 1) * 0.08, -0.17);
       let blink = blinkAt(t, seed), lid = 0.3 + stage * 0.14, mo = 0.2 + stage * 0.15, mw = 1.0;
@@ -216,7 +216,7 @@ export function build() {
         batonG.rotation.z += kf(s, [[0, 0], [T0, 0.4], [T0 + 0.06, -0.6], [0.5, 0]]);
         if (s > T0 + 0.03 && s < T0 + 0.25) {
           const u = (s - T0 - 0.03) / 0.22;
-          wave.visible = true; wave.position.x = -RS + 0.05 + u * 0.22; wave.scale.set(1, 1 + u * 0.4, 1 + u * 0.4); mWave.opacity = 0.65 * (1 - u);
+          wave.visible = true; wave.position.x = -RS + 0.05 + u * 0.22; wave.scale.set(1, 1 + u * 0.4, 1 + u * 0.4); mWave.opacity = 0.3 * (1 - u);
           lines.forEach((l, i) => { l.visible = true; l.position.x = 0.12 + u * 0.25 + (i % 2) * 0.05; l.scale.set(1, 1 - u * 0.6, 1); });
         }
       }

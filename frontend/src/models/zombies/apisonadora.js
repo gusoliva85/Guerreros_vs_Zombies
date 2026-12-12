@@ -186,7 +186,7 @@ export function build(opts = {}) {
   mesh(roundedBox(0.36, 0.14, 0.5, 0.05, 2), mBody, hood).userData.outlineThickness = 0.011;
   mesh(merge([...[0, 1, 2, 3].map((i) => xform(roundedBox(0.3, 0.012, 0.02, 0.005, 1), [0, 0.072, -0.15 + i * 0.1]))]), mDark, hood).userData.noOutline = true;
   mesh(new THREE.PlaneGeometry(0.5, 0.36), mShark, chassis, [0.185, 0.52, 0], [0, Math.PI / 2, 0]).userData.noOutline = true;
-  mesh(new THREE.PlaneGeometry(0.42, 0.3), mSide, chassis, [-0.32, 0.52, -0.302], [0, Math.PI, 0]).userData.noOutline = true;
+  mesh(new THREE.PlaneGeometry(0.36, 0.26), mSide, chassis, [-0.32, 0.52, -0.302], [0, Math.PI, 0]).userData.noOutline = true;
   // faros: uno bien, otro colgando del cable
   mesh(merge([xform(new THREE.CylinderGeometry(0.05, 0.055, 0.05, 14), [0.2, 0.74, 0.2], [0, 0, Math.PI / 2])]), mSteel, chassis);
   const lampHang = group(chassis, [0.19, 0.72, -0.2]);
@@ -272,11 +272,11 @@ export function build(opts = {}) {
       const big = dying && at > BOOM;
       const base = big ? new THREE.Vector3(-0.2 + (i - 1.5) * 0.25, 0.6, (i % 2 - 0.5) * 0.4) : stackTop;
       if (big) k = Math.min(1, (at - BOOM) / 0.85 + i * 0.05);
-      const s = big ? 0.15 + 0.45 * Math.sqrt(k) : 0.05 + 0.13 * k;
+      const s = big ? 0.15 + 0.45 * Math.sqrt(k) : 0.07 + 0.17 * k;
       o.m.position.set(base.x - (big ? 0 : 0.35) * k, base.y + (big ? 0.9 : 0.55) * k, base.z + 0.05 * Math.sin(k * 6 + i));
       o.m.scale.setScalar(s);
-      o.mat.opacity = (big ? 0.95 : 0.75) * (1 - k) ** (big ? 0.6 : 1.4);
-      o.mat.color.setHex(dying ? 0x2c2826 : 0x9a9a94);
+      o.mat.opacity = (big ? 0.95 : 0.9) * (1 - k) ** (big ? 0.6 : 0.9);
+      o.mat.color.setHex(dying ? 0x2c2826 : 0x8a8780);
       o.m.visible = !(dying && at > BOOM && !big);
     });
 
@@ -285,7 +285,7 @@ export function build(opts = {}) {
     const e = Math.max(0, at - BOOM);
     const blown = at >= BOOM;
     fire.visible = blown && e < 0.4;
-    if (fire.visible) { fire.scale.setScalar(0.2 + 1.0 * smooth(0, 0.15, e)); fire.material.opacity = 0.9 * (1 - smooth(0.12, 0.4, e)); }
+    if (fire.visible) { fire.scale.setScalar(0.15 + 0.6 * smooth(0, 0.15, e)); fire.material.opacity = 0.9 * (1 - smooth(0.12, 0.4, e)); }
     const black = smooth(BOOM, BOOM + 0.15, at);
     vehMats.forEach((m, i) => m.color.copy(baseCols[i]).lerp(new THREE.Color(0x2a2522), black * 0.8));
     if (blown) {

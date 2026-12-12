@@ -25,7 +25,7 @@ export function build() {
   const mFocusO = glow(0xffa030, 2.0, { transparent: true, opacity: 0.6, depthWrite: false, additive: true });
 
   // ---------- Técnico (atrás, a la izquierda) ----------
-  const tech = grp(body, [-0.2, 0, -0.1]);
+  const tech = grp(body, [-0.16, 0, 0.2]);
   tech.scale.setScalar(0.85);
   const H = trooper(tech, M, {
     hipY: 0.16, gap: 0.08, legR: 0.052, helmet: null, shoulderPads: false,
@@ -56,8 +56,8 @@ export function build() {
   for (let i = 0; i < 3; i++) mesh(chest, cyl(0.005, 0.005, 0.05, 6), [M.neon, M.neon2, M.grey][i], [0.15, 0.2, 0.05 + i * 0.014]).userData.noOutline = true;
 
   // ---------- Lupa gigante en soporte ----------
-  const stand = grp(body, [0.14, 0, 0.06]);
-  for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.3; mesh(stand, capsule(0.014, 0.22, 4, 8), M.grey, [Math.cos(a) * 0.09, 0.1, Math.sin(a) * 0.09], [Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4]); mesh(stand, sph(0.02, 8, 6), M.dark, [Math.cos(a) * 0.17, 0.01, Math.sin(a) * 0.17]); }
+  const stand = grp(body, [0.14, 0, -0.1]);
+  for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.3; mesh(stand, capsule(0.014, 0.22, 4, 8), M.grey, [Math.cos(a) * 0.09, 0.11, Math.sin(a) * 0.09], [-Math.sin(a) * 0.6, 0, Math.cos(a) * 0.6]); mesh(stand, sph(0.02, 8, 6), M.dark, [Math.cos(a) * 0.16, 0.01, Math.sin(a) * 0.16]); }
   mesh(stand, cyl(0.03, 0.04, 0.08, 16), M.armor, [0, 0.22, 0]);
   mesh(stand, cyl(0.02, 0.02, 0.18, 12), M.grey, [0, 0.33, 0]);
   const yaw = grp(stand, [0, 0.42, 0]);
@@ -66,7 +66,7 @@ export function build() {
   for (const sz of [-1, 1]) mesh(yoke, roundedBox(0.03, 0.2, 0.025, 0.01, 2), M.armor, [0, 0.1, sz * 0.24]);
   mesh(yoke, roundedBox(0.03, 0.025, 0.5, 0.01, 2), M.armor, [0, 0.0, 0]);
   const tilt = grp(yoke, [0, 0.18, 0]);
-  const lens = grp(tilt, [0, 0, 0], [0, 0, 0]);
+  const lens = grp(tilt, [0, 0, 0], [0, 0, 0]); lens.scale.setScalar(0.8);
   mesh(lens, torus(0.22, 0.026, 12, 48), M.armor, [0, 0, 0], [0, Math.PI / 2, 0]);
   mesh(lens, torus(0.22, 0.008, 6, 48), M.neon, [0.022, 0, 0], [0, Math.PI / 2, 0]).userData.noOutline = true;
   mesh(lens, lathe([[0, -0.03], [0.21, -0.004], [0.21, 0.004], [0, 0.03]], 40), mGlass, [0, 0, 0], [0, 0, Math.PI / 2]).userData.noOutline = true;
@@ -140,10 +140,10 @@ export function build() {
       }
       const h = S.get('hurt');
       if (h != null) {
-        tech.position.z = -0.1 + wobble(h, 55, 9) * 0.03;
+        tech.position.z = 0.2 + wobble(h, 55, 9) * 0.03;
         blink = Math.max(blink, kf(h, [[0, 0], [0.04, 0.85], [0.22, 0.85], [0.3, 0]]));
         mouthS = 1.4; stand.rotation.z = wobble(h, 40, 8) * 0.04;
-      } else { tech.position.z = -0.1; stand.rotation.z = 0; }
+      } else { tech.position.z = 0.2; stand.rotation.z = 0; }
       placePose(body, S.get('place'));
       F.blink(blink);
       F.mouth.scale.set(1, mouthS, 1);

@@ -224,8 +224,8 @@ export const SOLDADOS = {
     coste: 100, recarga: 30, vida: 3000, empujaAlMorder: 0.6,
   },
   senuelo: {
-    tipo: 'senuelo', nombre: 'Señuelo Inflable', rol: 'Atrae zombis',
-    desc: 'Un soldado inflable tan convincente que los zombis de las filas vecinas cambian de fila para morderlo.',
+    tipo: 'senuelo', nombre: 'Señuelo de Cartón', rol: 'Atrae zombis',
+    desc: 'Un soldado de cartón sacando músculo y un megáfono que grita «¡ACÁ!». Los zombis de las filas vecinas cambian de fila para morderlo.',
     coste: 150, recarga: 30, vida: 3000, atrae: 2.6,
   },
   aturdidor: {
@@ -234,8 +234,8 @@ export const SOLDADOS = {
     coste: 100, recarga: 20, vida: 300, aturde: { t: 3, recarga: 6 },
   },
   picante: {
-    tipo: 'picante', nombre: 'Ración Picante', rol: 'Trampa de gases',
-    desc: 'Una ración extra picante. El zombi que se la come queda aturdido y suelta gases que dañan a los de atrás.',
+    tipo: 'picante', nombre: 'Cabo Ají Picante', rol: 'Trampa de gases',
+    desc: 'Un ají kamikaze extra picante. El zombi que se lo come queda aturdido y suelta gases que dañan a los de atrás.',
     coste: 50, recarga: 20, vida: 300, gas: { aturde: 6, danio: 40 },
   },
   trampolin: {

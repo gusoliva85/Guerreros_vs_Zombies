@@ -281,7 +281,7 @@ export const COMPORTAMIENTOS = {
     actualizar(g, s) {
       for (const z of g.zombies) {
         if (z.dying || z.volando || z.def.grande || z.cambiando || Math.abs(z.r - s.r) !== 1) continue;
-        if (z.x > s.x && z.x < s.x + s.def.atrae) { z.cambiando = true; z.zDesde = z.r; z.r = s.r; z.cambioT = 0; }
+        if (z.x > s.x && z.x < s.x + s.def.atrae) { z.cambiando = true; z.zDesde = z.r; z.r = s.r; z.cambioT = 0; s.model.play('shoot'); }
       }
     },
   },
@@ -299,7 +299,12 @@ export const COMPORTAMIENTOS = {
   },
   picante: {
     alColocar() {},
-    actualizar() {},
+    // Cuando un zombi empieza a morderlo, se infla y se pone al rojo (mecha visual).
+    actualizar(g, s) {
+      const mordido = g.zombies.some((z) => z.eating === s && !z.dying);
+      if (mordido && !s.encendido) { s.encendido = true; s.model.play('fuse'); }
+      else if (!mordido) s.encendido = false;
+    },
     alMorir(g, s, z) {
       if (!z) return;
       g._stunZombie(z, s.def.gas.aturde);

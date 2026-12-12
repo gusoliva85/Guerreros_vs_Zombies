@@ -210,9 +210,15 @@ export class Game {
     const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.repeat.set(4, 4);
     this.aguaTex = tex;
     const mat = new THREE.MeshPhongMaterial({ map: tex, color: 0xffffff, emissive: 0x062a40, specular: 0xbfefff, shininess: 80, transparent: true, opacity: 0.86, depthWrite: false });
-    const geo = new THREE.PlaneGeometry(1, 6, 24, 24);
+    // Bordes de arriba/abajo (fondo y frente del campo) que se desvanecen: sin línea recta sobre la arena.
+    const ca = document.createElement('canvas'); ca.width = 4; ca.height = 128; const ax = ca.getContext('2d');
+    const ga = ax.createLinearGradient(0, 0, 0, 128); ga.addColorStop(0, '#000'); ga.addColorStop(0.16, '#fff'); ga.addColorStop(0.84, '#fff'); ga.addColorStop(1, '#000');
+    ax.fillStyle = ga; ax.fillRect(0, 0, 4, 128);
+    const alfa = new THREE.CanvasTexture(ca); this.aguaAlfa = alfa;
+    mat.alphaMap = alfa;
+    const geo = new THREE.PlaneGeometry(1, 7.4, 24, 24);
     const agua = new THREE.Mesh(geo, mat); agua.rotation.x = -Math.PI / 2; agua.renderOrder = 2;
-    const espuma = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }));
+    const espuma = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 7.4), new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: alfa, transparent: true, opacity: 0.8, depthWrite: false }));
     espuma.rotation.x = -Math.PI / 2; espuma.renderOrder = 3;
     this.world.add(agua, espuma); this.aguaMesh = agua; this.espuma = espuma;
     this._actualizarAgua(0);
