@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Iniciar Guerreros vs Zombies
+Comment=Levanta el backend y el frontend y abre el juego en el navegador
+Exec=bash "/run/media/gustavo/Secundario/_Proyectos/Guerreros_vs_Zombies/iniciar.sh"
+Path=/run/media/gustavo/Secundario/_Proyectos/Guerreros_vs_Zombies
+Icon=applications-games
+Terminal=true
+Categories=Game;

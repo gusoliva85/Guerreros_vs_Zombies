@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prueba de audio · Guerreros vs Zombis</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1d2a1f; color: #eee; margin: 24px; }
+  h1 { font-size: 20px; } h2 { font-size: 15px; margin-top: 22px; color: #bfe3a5; }
+  button { margin: 3px; padding: 7px 11px; border: 0; border-radius: 6px; background: #4a6b3a; color: #fff; cursor: pointer; font-size: 13px; }
+  button:hover { background: #5f8a4a; } button.m { background: #7a4a2a; }
+  label { margin-right: 18px; } #log { font: 12px monospace; white-space: pre; color: #9c9; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>Prueba de audio sintetizado</h1>
+<div>
+  <label>Música <input id="vm" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  <label>SFX <input id="vs" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+  <label>Pitch <input id="vp" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+  <label>Pan <input id="vpan" type="range" min="-1" max="1" step="0.1" value="0"></label>
+</div>
+<h2>Música</h2><div id="music"></div>
+<h2>Efectos</h2><div id="sfx"></div>
+<h2>Combinados</h2>
+<div>
+  <button id="burst">Ráfaga ametralladora (4 llamadas seguidas)</button>
+  <button id="mortar">Mortero completo</button>
+  <button id="storm">Tormenta de balas (40 impactos)</button>
+</div>
+<div id="log"></div>
+<script type="module">
+  import { audio, SFX_NAMES, MUSIC_TRACKS } from '/src/audio/audio.js';
+  const $ = (id) => document.getElementById(id);
+  const log = (s) => { $('log').textContent = s + '\n' + $('log').textContent; };
+  const opts = () => ({ pitch: +$('vp').value, pan: +$('vpan').value });
+  const mk = (parent, label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = () => { audio.unlock(); fn(); }; $(parent).appendChild(b); };
+  [...MUSIC_TRACKS, null].forEach((t) => mk('music', t ?? 'parar', () => { audio.music(t); log('music ' + t); }, 'm'));
+  SFX_NAMES.forEach((n) => mk('sfx', n, () => { audio.sfx(n, opts()); log('sfx ' + n); }));
+  $('burst').onclick = () => { audio.unlock(); for (let i = 0; i < 4; i++) audio.sfx('ametralladora', opts()); };
+  $('mortar').onclick = () => { audio.unlock(); audio.sfx('mortero_salida'); setTimeout(() => audio.sfx('mortero_silbido'), 350); setTimeout(() => audio.sfx('explosion'), 1150); };
+  $('storm').onclick = () => { audio.unlock(); for (let i = 0; i < 40; i++) setTimeout(() => audio.sfx(i % 5 ? 'impacto' : 'impacto_metal', { pan: Math.random() * 2 - 1, pitch: 0.9 + Math.random() * 0.2 }), i * 15); };
+  const vol = () => audio.setVolumes({ music: +$('vm').value, sfx: +$('vs').value });
+  $('vm').oninput = vol; $('vs').oninput = vol;
+  window.__audio = audio; window.__names = SFX_NAMES; window.__tracks = MUSIC_TRACKS;
+</script>
+</body>
+</html>
