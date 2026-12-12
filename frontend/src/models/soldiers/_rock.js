@@ -180,9 +180,9 @@ let _note = null;
 export function noteGeo() {
   if (_note) return _note;
   _note = merge([
-    xf(sph(0.03, 12, 8), [0, 0, 0], [0, 0, 0.45], [1.3, 0.9, 0.55]),
-    xf(cyl(0.0065, 0.0065, 0.1, 6), [0.03, 0.05, 0]),
-    xf(roundedBox(0.045, 0.014, 0.01, 0.005, 1), [0.05, 0.088, 0], [0, 0, -0.65]),
+    xf(sph(0.03, 12, 8), [0, 0, 0], [0, 0, 0.45], [1.35, 0.95, 0.6]),
+    xf(cyl(0.009, 0.009, 0.1, 6), [0.031, 0.05, 0]),
+    xf(roundedBox(0.06, 0.024, 0.014, 0.008, 1), [0.055, 0.082, 0], [0, 0, -0.75]),
   ]);
   return _note;
 }
@@ -253,8 +253,8 @@ export function shades(F, frameMat, lensMat, o = {}) {
       if (style === 'aviator') mesh(b, torus(ls * 1.02, 0.005, 4, 20), frameMat, [sx * gap, -ls * 0.08, 0.004], [0, 0, 0], [1.12, 0.92, 1]);
     }
   }, { outline: 0.004 });
-  const gl = bake(g, glow(0xffffff, 1.6), (b) => {
-    for (const sx of [-1, 1]) mesh(b, capsule(0.006, ls * 0.6, 3, 6), null, [sx * gap - ls * 0.3, ls * 0.15, ls * 0.32], [0, 0, -0.7]);
+  const gl = bake(g, glow(0xffffff, 1.0), (b) => {
+    for (const sx of [-1, 1]) mesh(b, capsule(0.004, ls * 0.45, 3, 6), null, [sx * gap - ls * 0.3, ls * 0.15, ls * 0.32], [0, 0, -0.7]);
   }, { noOutline: true });
   gl.userData.noOutline = true;
   return g;

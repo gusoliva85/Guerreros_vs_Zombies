@@ -85,7 +85,6 @@ export function build() {
   let stage = 0;
   function setDamageStage(s) { stage = Math.max(0, Math.min(2, s | 0)); mWall.map = texs[stage]; mWall.needsUpdate = true; }
 
-  { const _d = typeof location !== "undefined" && new URLSearchParams(location.search).get("dmg"); if (_d) setDamageStage(+_d); } // DEBUG-QUITAR
   const S = actions({ hurt: 0.3, place: 0.6, shoot: 0.6 });
   return {
     root, muzzle, setDamageStage,

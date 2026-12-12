@@ -35,7 +35,7 @@ export function build() {
   const rad = grp(torso, [-0.13, 0.08, -0.06], [0, 0.6, 0]);
   mesh(rad, roundedBox(0.05, 0.08, 0.035, 0.012, 2), M.olive);
   // Cabeza: pelo, casco moderno con pluma de faisán
-  mesh(head, new THREE.SphereGeometry(R * 1.02, 24, 10, Math.PI * 0.9, Math.PI * 1.2, Math.PI * 0.35, Math.PI * 0.35), M.hair, [-0.005, 0, 0]);
+  mesh(head, new THREE.SphereGeometry(R * 1.02, 24, 10, -Math.PI * 0.6, Math.PI * 1.2, Math.PI * 0.35, Math.PI * 0.35), M.hair, [-0.005, 0, 0]);
   const helmet = modernHelmet(head, M, R, { p: [-0.02, R * 0.56, 0], r: [0.08, 0, 0.12], scale: 1.12 });
   const plume = grp(helmet, [-0.12, 0.1, 0.13], [0.3, 0, 0.55]);
   mesh(plume, leafGeo(0.26, 0.042, 10), mFeather, [0, 0.13, 0], [0, 0.4, 0.08], [1, 1, 1.6]);

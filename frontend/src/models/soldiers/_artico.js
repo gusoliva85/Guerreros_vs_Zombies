@@ -106,6 +106,7 @@ export function arcMats(key, o = {}) {
     brass: toon(PAL.brass, { rimStrength: 0.55 }),
     dark: toon(0x1a1622, { rimStrength: 0 }),
     toggle: toon(0x7a4a26, { rimStrength: 0.4 }),
+    furB: toon(0xffffff, { map: rep(furTex('brown', '#8a6440', '#5a3e24', '#c09a70'), 2, 1), rim: 0xffe0c0, rimStrength: 0.3 }),
     snow: toon(0xbccddc, { rim: 0xcfeeff, rimStrength: 0.1 }),
   };
 }
@@ -115,18 +116,19 @@ export function arcMats(key, o = {}) {
 export function ushanka(head, R, M, o = {}) {
   const h = grp(head, o.p ?? [-0.02, R * 0.36, 0], o.r ?? [0, 0, 0.12]);
   const crownMat = o.crown ?? M.sleeve;
-  mesh(h, lumpy(new THREE.SphereGeometry(R * 1.07, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 0.025, 22), crownMat, [0, 0, 0], [0, 0, 0], [1.02, 0.92, 1.02]);
-  mesh(h, lumpy(torus(R * 1.06, 0.04, 10, 44), 0.1, 46), M.fur, [0, 0.005, 0], [Math.PI / 2, 0, 0]);
+  const fur = o.furMat ?? M.fur;
+  mesh(h, lumpy(new THREE.SphereGeometry(R * 1.07, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), 0.025, 22), crownMat, [0, 0, 0], [0, 0, 0], [1.02, 0.8, 1.02]);
+  mesh(h, lumpy(torus(R * 1.06, 0.04, 10, 44), 0.1, 46), fur, [0, 0.005, 0], [Math.PI / 2, 0, 0]);
   // solapa frontal levantada (gruesa)
   const fl = R * 1.08;
-  mesh(h, lathe([[fl, 0], [fl + 0.03, 0.0], [fl + 0.045, 0.06], [fl + 0.02, 0.125], [fl - 0.012, 0.12], [fl - 0.01, 0.02]], 18, Math.PI / 2 - 0.85, 1.7), M.fur, [0, 0.01, 0], [0, 0, 0.18]);
+  mesh(h, lathe([[fl, 0], [fl + 0.03, 0.0], [fl + 0.045, 0.06], [fl + 0.02, 0.125], [fl - 0.012, 0.12], [fl - 0.01, 0.02]], 18, Math.PI / 2 - 0.85, 1.7), fur, [0, 0.01, 0], [0, 0, 0.18]);
   const badge = grp(h, [fl + 0.035, 0.085, 0], [0, Math.PI / 2, 0.18]);
   mesh(badge, cyl(0.03, 0.03, 0.008, 18), o.badgeBg ?? toon(0x2a5a8a, { rimStrength: 0.3 }), [0, 0, 0], [Math.PI / 2, 0, 0]);
   mesh(badge, starGeo(0.026, 0.009, 6), M.brass, [0, 0, 0.006]).userData.noOutline = true;
   const flaps = [];
   for (const s of [-1, 1]) {
     const piv = grp(h, [-0.01, 0.0, s * R * 1.0]);
-    mesh(piv, lumpy(capsule(0.056, 0.075, 6, 12), 0.05, 40, s + 3), M.fur, [0.0, -0.075, s * 0.014], [0, 0, 0], [1, 1, 0.42]);
+    mesh(piv, lumpy(capsule(0.056, 0.075, 6, 12), 0.05, 40, s + 3), fur, [0.0, -0.075, s * 0.014], [0, 0, 0], [1, 1, 0.42]);
     flaps.push(piv);
   }
   return { g: h, flaps, badge };

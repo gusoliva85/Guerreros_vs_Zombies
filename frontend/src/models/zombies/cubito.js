@@ -126,16 +126,16 @@ export function build(opts = {}) {
   mesh(merge([xform(new THREE.SphereGeometry(1, 8, 6), [0.15, 0.17, -0.12], null, [0.05, 0.018, 0.04]), xform(new THREE.SphereGeometry(1, 8, 6), [-0.02, 0.25, -0.05], null, [0.12, 0.03, 0.1])]), mFrost, skull);
 
   // ---------- el bloque de hielo
-  const mIce = toon(0xffffff, { map: iceTex(0), transparent: true, opacity: 0.5, rim: 0xffffff, rimStrength: 0.85, emissive: 0x1a3a50, emissiveIntensity: 0.25 });
+  const mIce = toon(0x9fd8f0, { map: iceTex(0), transparent: true, opacity: 0.3, rim: 0xe8fbff, rimStrength: 0.45 });
   mIce.depthWrite = false;
-  const mSnow = toon(0xf6fbff, { rim: 0xffffff, rimStrength: 0.35 });
+  const mSnow = toon(0xd6e4ee, { rim: 0xffffff, rimStrength: 0.12 });
   const mIci = toon(0xc8ecff, { rim: 0xffffff, rimStrength: 0.7, transparent: true, opacity: 0.85 });
   const armorG = group(rig.hips, [0.02, BY, 0]);
   const wob = group(armorG);
   // cara trasera primero (BackSide) y luego la delantera: el interior se lee mejor
   const back = mesh(g.stages[0], mIce, wob);
   back.userData.noOutline = true; back.renderOrder = 2;
-  const mIceBack = mIce.clone(); mIceBack.side = THREE.BackSide; mIceBack.opacity = 0.32;
+  const mIceBack = mIce.clone(); mIceBack.side = THREE.BackSide; mIceBack.opacity = 0.16;
   mIceBack.userData = mIce.userData; mIceBack.onBeforeCompile = mIce.onBeforeCompile; mIceBack.customProgramCacheKey = mIce.customProgramCacheKey;
   const inner = mesh(g.stages[0], mIceBack, wob);
   inner.userData.noOutline = true; inner.renderOrder = 1;
@@ -148,7 +148,7 @@ export function build(opts = {}) {
   bub.userData.noOutline = true; bub.renderOrder = 3;
   mesh(g.fish, toon(0xf08a3a, { rimStrength: 0.4 }), wob, [0.22, -0.4, -0.22], [0.2, 0.4, 0.5]).userData.outlineThickness = 0.005;
   // aristas brillantes (sin contorno negro, que oscurecería el interior)
-  const edge = glow(0xe8fbff, 1.15, { transparent: true, opacity: 0.6 });
+  const edge = glow(0xd8f4ff, 0.95, { transparent: true, opacity: 0.55 });
   const eg = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) eg.push(xform(new THREE.CylinderGeometry(0.009, 0.009, BH - 0.12, 4), [sx * (BW / 2 - 0.012), 0, sz * (BD / 2 - 0.012)]));
   for (const sy of [-1, 1]) for (const sz of [-1, 1]) eg.push(xform(new THREE.CylinderGeometry(0.008, 0.008, BW - 0.12, 4), [0, sy * (BH / 2 - 0.012), sz * (BD / 2 - 0.012)], [0, 0, Math.PI / 2]));
@@ -163,7 +163,7 @@ export function build(opts = {}) {
       stage = n;
       swapGeo(back, g.stages[n]); swapGeo(inner, g.stages[n]);
       mIce.map = texes[n]; mIce.needsUpdate = true; mIceBack.map = texes[n]; mIceBack.needsUpdate = true;
-      mIce.opacity = 0.5 + 0.12 * n; // más opaco al agrietarse
+      mIce.opacity = 0.3 + 0.1 * n; // más opaco al agrietarse
       iciB.visible = n < 1; snowB.visible = n < 1; edges.visible = n < 2;
       snowTop.scale.set(BW * 0.5 * (1 - 0.25 * n), 0.09, BD * 0.48 * (1 - 0.25 * n));
       armorG.rotation.set(0.02 * n, 0, -0.03 * n);

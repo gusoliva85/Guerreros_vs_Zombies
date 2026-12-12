@@ -32,7 +32,7 @@ export function sparks(parent, n, color, intensity = 2.4, geo = null, o = {}) {
   const api = {
     mesh: im, mat,
     set(i, x, y, z, s, rot = 0) { q.setFromAxisAngle(ZA, rot); m4.compose(v.set(x, y, z), q, s3.set(s, s, s)); im.setMatrixAt(i, m4); im.instanceMatrix.needsUpdate = true; },
-    hide(i) { api.set(i, 0, -50, 0, 0.0001); },
+    hide(i) { api.set(i, 0, 0, 0, 0.00001); },
     hideAll() { for (let i = 0; i < n; i++) api.hide(i); },
   };
   api.hideAll();

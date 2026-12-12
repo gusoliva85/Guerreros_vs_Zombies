@@ -8,7 +8,7 @@ import {
   kf, wobble, blinkAt, nextSeed, actions, placePose, finish, chevronPatch, rivets,
 } from './_comun.js';
 import { lashes, SPIN, report } from './_comun2.js';
-import { puffs, embers } from './_comun3.js';
+import { puffs } from './_comun3.js';
 import { arcMats, arctic, arcArm, snowPatch, bake, handBaked } from './_artico.js';
 
 function apronTex() {
@@ -27,8 +27,8 @@ function cauldronTex() {
     for (let i = 0; i <= 8; i++) gr.addColorStop(i / 8, i % 2 ? '#5a6272' : '#3a404c');
     g.fillStyle = gr; g.fillRect(0, 0, s, s);
     g.fillStyle = 'rgba(20,16,20,0.5)'; g.filter = 'blur(6px)'; g.fillRect(0, s * 0.75, s, s * 0.25); g.filter = 'none';
-    g.fillStyle = '#e8e0c8'; g.font = `bold ${s * 0.11}px Arial Black, Arial`; g.textAlign = 'center';
-    g.fillText('SOPA', s * 0.25, s * 0.52); g.fillText('SOPA', s * 0.75, s * 0.52);
+    g.fillStyle = '#e8e0c8'; g.font = `bold ${s * 0.09}px Arial Black, Arial`; g.textAlign = 'center';
+    g.fillText('SOPA', s * 0.12, s * 0.52); g.fillText('SOPA', s * 0.62, s * 0.52);
     g.fillStyle = 'rgba(200,120,40,0.7)'; for (let i = 0; i < 5; i++) g.fillRect(((i * 53) % s), 0, 7, s * (0.12 + (i % 3) * 0.08));
   });
 }
@@ -56,7 +56,7 @@ export function build() {
   // ---------- Cuerpo ----------
   const A = arctic(body, M, {
     seed, hat: 'ushanka', girth: 1.18,
-    hatOpts: { badgeBg: toon(0xd8322a) },
+    hatOpts: { badgeBg: toon(0xd8322a), furMat: M.furB, crown: toon(0x2e4a6e, { rimStrength: 0.35 }) },
     prof: [[0, -0.03], [0.14, -0.03], [0.18, 0.02], [0.19, 0.1], [0.176, 0.17], [0.145, 0.224], [0.088, 0.26], [0, 0.27]],
     face: { iris: 0x2a6a3a, eyeY: -0.01, browTilt: 0.18, browThick: 0.014 },
     mouth: { y: -0.44, w: 0.058, h: 0.04, open: 0.8 },
@@ -85,24 +85,21 @@ export function build() {
   bake(potP, mWood, (t) => { for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5; mesh(t, cyl(0.009, 0.009, 0.24, 6), mWood, [Math.cos(a) * 0.08, 0.11, Math.sin(a) * 0.08], [Math.sin(a) * 0.38, 0, -Math.cos(a) * 0.38]); } }, { outline: 0.005 });
   bake(potP, mPotD, (t) => { for (let i = 0; i < 5; i++) { const a = i * 1.3; mesh(t, lumpy(sph(0.028, 8, 6), 0.2, 60, i), mPotD, [Math.cos(a) * 0.05, 0.015, Math.sin(a) * 0.05]); } }, { outline: 0.005 });
   const coals = mesh(potP, lumpy(sph(0.045, 10, 6), 0.25, 50), mCoal, [0, 0.02, 0], [0, 0, 0], [1, 0.5, 1]);
-  const emb = embers(potP, [0, 0.04, 0], 4, { up: 0.12, spread: 0.05 });
   const pot = grp(potP, [0, 0.1, 0]);
   mesh(pot, lathe([[0, 0], [0.08, 0.005], [0.122, 0.05], [0.13, 0.11], [0.124, 0.17], [0.134, 0.18], [0.13, 0.19], [0.112, 0.18]], 24), mPot);
-  for (const s of [-1, 1]) mesh(pot, torus(0.028, 0.008, 6, 12, Math.PI), mPotD, [0, 0.165, s * 0.13]);
-  rivets(pot, mPotD, [[0.128, 0.15, 0.03], [0.128, 0.15, -0.03], [0.124, 0.06, 0.04]], 0.006);
+  bake(pot, mPotD, (t) => { for (const s of [-1, 1]) mesh(t, torus(0.028, 0.008, 6, 12, Math.PI), mPotD, [0, 0.165, s * 0.13]); rivets(t, mPotD, [[0.128, 0.15, 0.03], [0.128, 0.15, -0.03], [0.124, 0.06, 0.04]], 0.006); });
   const soup = mesh(pot, cyl(0.12, 0.12, 0.01, 22), mSoup, [0, 0.165, 0]);
   bake(soup, mCarrot, (t) => { [[0.05, 0.03], [-0.04, 0.06], [0.0, -0.07]].forEach(([x, z]) => mesh(t, sph(0.018, 8, 6), mCarrot, [x, 0.008, z], [0, 0, 0], [1, 0.6, 1])); }, { noOutline: true });
   bake(soup, mPea, (t) => { [[-0.06, -0.02], [0.06, -0.05], [0.02, 0.07]].forEach(([x, z]) => mesh(t, sph(0.014, 8, 6), mPea, [x, 0.008, z])); }, { noOutline: true });
   const bubble = mesh(soup, sph(0.03, 10, 8), mSoup, [-0.02, 0.01, 0.01]); bubble.userData.noOutline = true;
-  const steam = puffs(pot, [0, 0.2, 0], 4, { r: 0.045, up: 0.32, speed: 0.5, alpha: 0.5 });
+  const steam = puffs(pot, [0, 0.2, 0], 3, { r: 0.045, up: 0.32, speed: 0.5, alpha: 0.5 });
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.42, 0); pot.add(muzzle);
 
   // ---------- Cucharón y brazos ----------
   const handR = handBaked(body, M.mitt, 0.052, 1, [0, 0, 0], { mitt: true });
   const ladle = grp(handR);
   mesh(ladle, cyl(0.011, 0.011, 0.16, 8), mWood, [0, -0.02, 0]);
-  mesh(ladle, cyl(0.008, 0.008, 0.1, 8), mLadle, [0, -0.14, 0]);
-  mesh(ladle, new THREE.SphereGeometry(0.042, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mLadle, [0, -0.19, 0], [0, 0, 0], [1, 0.8, 1]);
+  bake(ladle, mLadle, (t) => { mesh(t, cyl(0.008, 0.008, 0.1, 8), mLadle, [0, -0.14, 0]); mesh(t, new THREE.SphereGeometry(0.042, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mLadle, [0, -0.19, 0], [0, 0, 0], [1, 0.8, 1]); });
   const handL = handBaked(pot, M.mitt, 0.052, -1, [0.0, 0.19, -0.14], { mitt: true });
   const armR = arcArm(body, A.shR, handR, M, { r: 0.04 });
   const armL = arcArm(body, A.shL, handL, M, { r: 0.04 });
@@ -146,12 +143,11 @@ export function build() {
       stirA += stirSpeed * dt;
       body.updateWorldMatrix(true, true);
       pot.getWorldPosition(pc); body.worldToLocal(pc);
-      handR.position.set(pc.x + Math.cos(stirA) * 0.045 - 0.03, pc.y + 0.36 + lift * 0.14, pc.z + Math.sin(stirA) * 0.045 + 0.03);
+      handR.position.set(pc.x + Math.cos(stirA) * 0.045 - 0.03, pc.y + 0.24 + lift * 0.16, pc.z + Math.sin(stirA) * 0.045 + 0.03);
       ladle.rotation.set(Math.sin(stirA) * 0.25, 0, -0.15 + Math.cos(stirA) * 0.2 - lift * 0.9);
       soup.rotation.y = -stirA * 0.5;
       const bu = (t * 1.3) % 1; bubble.scale.setScalar(Math.sin(bu * Math.PI) * (1 + (steamK - 1) * 0.6));
       steam.update(t, steamK);
-      emb.update(t, 1);
       mCoal.color.setRGB(1, 0.42, 0.1).multiplyScalar(1.4 + Math.sin(t * 7) * 0.2 + Math.sin(t * 13) * 0.1);
       coals.scale.y = 0.5 + Math.sin(t * 5) * 0.04;
       const h = st.get('hurt');
@@ -164,7 +160,7 @@ export function build() {
       A.idle(t, 1, 0.8);
       F.blink(blink);
       F.eyes.scale.setScalar(1 + eyeWide * 0.2);
-      F.lids.forEach((l) => (l.rotation.x = -0.25 - eyeWide * 0.6));
+      F.lids.forEach((l) => (l.rotation.x = -0.6 - eyeWide * 0.4));
       mouth.set(mo, mw);
       body.updateWorldMatrix(true, true);
       armR.solve(); armL.solve();

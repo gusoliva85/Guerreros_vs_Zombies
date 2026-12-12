@@ -505,6 +505,14 @@ export class Game {
     s.t += dt;
     s.model.update(dt, this.time);
     if (s.blindaje) s.blindaje.model.update(dt, this.time);
+    // Etapas de daño visibles (muros, escudos...): según la vida restante; sólo empeoran (curar no "desrompe" el modelo).
+    if (s.model.setDamageStage) {
+      if (s.hpMax === undefined) s.hpMax = Math.max(s.hp, s.def.vida || 1);
+      const k = s.hp / s.hpMax, et = k < 0.34 ? 2 : k < 0.67 ? 1 : 0;
+      if (et > (s.etapa || 0)) { s.etapa = et; s.model.setDamageStage(et); }
+    }
+    // Los de vida útil limitada (cadete) se quedan dormidos un par de segundos antes de retirarse.
+    if (s.def.vidaUtil && s.t > s.def.vidaUtil - 2.5 && s.t <= s.def.vidaUtil) { if (!s.durmiendo) { s.durmiendo = true; s.model.play('sleep'); } return; }
     if (s.def.vidaUtil && s.t > s.def.vidaUtil) { this.vfx.sparkle(_v.set(s.x, 0.5, s.r), 0xffffff, 6); this._removeSoldier(s, true); return; }
     if (s.popT !== undefined) {
       s.popT += dt; const k = Math.min(1, s.popT / 0.35);

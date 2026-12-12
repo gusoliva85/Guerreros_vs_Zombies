@@ -9,13 +9,15 @@ import {
 } from './_comun.js';
 import { report, openMouth, sparkleGeo } from './_comun2.js';
 import { handBaked } from './_comun3.js';
-import { medMats, guard, bake, HER } from './_medieval.js';
+import { medMats, guard, bake, HER, plateTex } from './_medieval.js';
 
 export function build() {
   const seed = nextSeed();
   const root = new THREE.Group();
   const body = grp(root);
   const M = medMats('caballero', { hair: 0xd8a040, skin: 0xf2c09a, tabard: { a: HER.blue, b: HER.gold, crestV: 0.5, crestS: 0.16 } });
+  M.steel = toon(0x9ea9bd, { rim: 0xffffff, rimStrength: 0.5 });
+  M.steelT = toon(0xc4cad8, { map: plateTex('caballero'), rim: 0xffffff, rimStrength: 0.45 });
   const mPlume = toon(0xd8322a, { rimStrength: 0.3 });
   const mSpark = toon(0xffffff, { emissive: 0xffffff, rimStrength: 0 });
 
@@ -28,9 +30,9 @@ export function build() {
   const { torso, chest, head, F, R, prof } = B;
   // tabardo sobre la placa (delante) + faldar de lamas
   const tp = prof.slice(1, 5).map(([r, y]) => [r + 0.012, y]);
-  mesh(chest, lathe([[tp[0][0] + 0.03, -0.09], ...tp], 14, Math.PI / 2 - 0.6, 1.2), M.tabard, [0, 0, 0], [0, 0, 0], [1.12, 1, 1.18]).material.side = THREE.DoubleSide;
+  mesh(chest, lathe([[tp[0][0] + 0.025, -0.08], ...tp], 14, Math.PI / 2 - 0.8, 1.6), M.tabard, [0, 0, 0], [0, 0, 0], [1.12, 1, 1.18]).material.side = THREE.DoubleSide;
   bake(chest, M.steel, (q) => {
-    for (let i = 0; i < 3; i++) mesh(q, cyl(0.15 + i * 0.012, 0.16 + i * 0.012, 0.03, 24, true), M.steel, [0, -0.005 - i * 0.028, 0], [0, 0, 0], [1.12, 1, 1.18]);
+    for (let i = 0; i < 2; i++) mesh(q, cyl(0.148 + i * 0.008, 0.155 + i * 0.008, 0.028, 24, true), M.steel, [0, 0.01 - i * 0.024, 0], [0, 0, 0], [1.08, 1, 1.12]);
     // gorjal
     mesh(q, cyl(0.085, 0.11, 0.05, 20), M.steel, [0.01, 0.265, 0]);
   }, { outline: 0.008 }).material.side = THREE.DoubleSide;
@@ -73,14 +75,15 @@ export function build() {
     mesh(q, roundedBox(0.035, 0.03, 0.2, 0.012, 2), M.gold, [0, 0.085, 0]);
     mesh(q, sph(0.026, 12, 10), M.gold, [0, -0.085, 0]);
   }, { outline: 0.007 });
-  const blade = mesh(sword, lathe([[0, 0], [0.032, 0.01], [0.03, 0.5], [0.0, 0.6]], 4), M.steel, [0, 0.1, 0], [0, Math.PI / 4, 0], [1, 1, 0.3]);
+  const blade = mesh(sword, lathe([[0, 0], [0.045, 0.012], [0.04, 0.5], [0.0, 0.62]], 4), M.steel, [0, 0.1, 0], [0, Math.PI / 4, 0], [1, 1, 0.45]);
   blade.userData.outlineThickness = 0.009;
   mesh(sword, roundedBox(0.006, 0.42, 0.012, 0.002, 1), M.steelD, [0, 0.34, 0.0]).userData.noOutline = true;
   const spark = mesh(sword, sparkleGeo(0.06), mSpark, [0, 0.55, 0.03]); spark.userData.noOutline = true;
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.68, 0); sword.add(muzzle);
   // trazo del mandoble
   const mTrail = toon(0xffffff, { transparent: true, opacity: 0.5, emissive: 0xc8e0ff, rimStrength: 0, side: THREE.DoubleSide });
-  const trail = mesh(swordP, new THREE.RingGeometry(0.45, 0.68, 24, 1, 0, 1), mTrail, [0, 0, 0.02]);
+  const trailP = grp(torso, [0.15, 0.17, 0.09], [0.15, 0, 0]);
+  const trail = mesh(trailP, new THREE.RingGeometry(0.42, 0.72, 24, 1, -0.1, 2.2), mTrail, [0, 0, 0.02]);
   trail.userData.noOutline = true; trail.visible = false;
 
   // ---------- Brazos con guanteletes ----------
@@ -123,7 +126,7 @@ export function build() {
         torso.rotation.z -= kf(s, [[0, 0], [0.1, -0.12], [0.2, 0.25], [0.42, 0]]);
         torso.rotation.y += kf(s, [[0, 0], [0.1, -0.2], [0.2, 0.25], [0.42, 0]]);
         body.scale.y *= kf(s, [[0, 1], [0.1, 1.05], [0.2, 0.92], [0.3, 1.02], [0.42, 1]]);
-        if (s > 0.12 && s < 0.26) { trail.visible = true; trail.rotation.z = -1.2; mTrail.opacity = 0.5 * (1 - (s - 0.12) / 0.14); }
+        if (s > 0.12 && s < 0.26) { trail.visible = true; mTrail.opacity = 0.6 * (1 - (s - 0.12) / 0.14); }
         spark.visible = s > 0.2 && s < 0.3;
         mo = 1.1; mw = 1.2; blink = 0; vis = Math.min(vis, 0.95);
       }
@@ -132,7 +135,7 @@ export function build() {
         const turn = kf(b, [[0, 0], [0.1, 1], [0.32, 1], [0.46, 0]]);
         body.rotation.y += turn * Math.PI;
         swordP.rotation.z = kf(b, [[0, 0.75], [0.12, 1.6], [0.22, -1.5], [0.32, -1.3], [0.46, 0.75]]);
-        if (b > 0.14 && b < 0.28) { trail.visible = true; trail.rotation.z = -1.2; mTrail.opacity = 0.5 * (1 - (b - 0.14) / 0.14); }
+        if (b > 0.14 && b < 0.28) { trail.visible = true; mTrail.opacity = 0.6 * (1 - (b - 0.14) / 0.14); }
         mo = 1.1; mw = 1.2;
       }
       const h = st.get('hurt');

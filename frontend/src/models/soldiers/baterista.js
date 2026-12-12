@@ -78,7 +78,6 @@ export function build() {
   const helmet = helmetM1(head, mHelmet, mHelmetRim, 0.205, [-0.03, 0.115, 0], { tall: 0.78 });
   helmet.rotation.z = 0.3;
   bake(head, mBand, (g) => { mesh(g, torus(0.193, 0.014, 6, 28), null, [0, 0.06, 0], [Math.PI / 2, 0, 0]); mesh(g, capsule(0.012, 0.06, 3, 6), null, [-0.2, 0.03, -0.04], [0.5, 0, 1.0]); mesh(g, capsule(0.012, 0.05, 3, 6), null, [-0.2, 0.02, 0.03], [-0.4, 0, 1.2]); }, { outline: 0.005 });
-  spikyHair(head, toon(0x3a2418, { rimStrength: 0.4 }), { n: 7, R: 0.19, len: 0.09, y: 0.0, a0: 1.6, spread: 3.0, seed: 4 });
   shades(F, M.frame, M.lens, { eyeY: -0.04, gap: 0.078, size: 0.06, style: 'round', out: 0.035 });
   bake(body, toon(0x1c1a22, { rim: 0xff70d0, rimStrength: 0.4 }), (g) => { mesh(g, cyl(0.1, 0.1, 0.04, 18), null, [-0.17, 0.2, -0.02]); mesh(g, cyl(0.015, 0.015, 0.2, 6), null, [-0.17, 0.1, -0.02]); }, { outline: 0.005 });
   // palillos
@@ -120,7 +119,7 @@ export function build() {
   bake(cymIn, toon(0xb08020, { rimStrength: 0 }), (g) => { for (const r of [0.06, 0.09, 0.115]) mesh(g, torus(r, 0.0018, 3, 32), null, [0, 0.003 - r * 0.07, 0], [Math.PI / 2, 0, 0]); }, { noOutline: true });
   // onda expansiva (anillo horizontal) y anillos frontales
   const wave = soundRings(body, [0.05, 0.05, 0], 0xff9ad8, 2, { rot: [-Math.PI / 2, 0, 0], r: 0.3, tube: 0.02, grow: 2.2, travel: 0 });
-  const front2 = soundRings(bd, [0.1, 0, 0], 0xffd23a, 2, { r: 0.12, grow: 1.6, travel: 0.3 });
+  const front2 = soundRings(bd, [0.1, 0, 0], 0xffd23a, 1, { r: 0.12, grow: 1.6, travel: 0.3 });
 
   finish(root);
   report(root, 'baterista');

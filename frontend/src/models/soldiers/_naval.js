@@ -115,10 +115,10 @@ export function boatWoodTex(key, paint = '#2a6ab0', o = {}) {
       g.fillStyle = '#9a6a3a'; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, 7); g.fill();
       g.strokeStyle = 'rgba(60,30,10,0.5)'; g.lineWidth = 1; g.stroke();
     }
-    if (o.stripe) { g.fillStyle = o.stripe; g.fillRect(0, s * 0.06, s, s * 0.1); }
+    if (o.stripe) { g.fillStyle = o.stripe; g.fillRect(0, s * (o.stripeY ?? 0.06), s, s * 0.05); }
     if (o.text) {
       g.fillStyle = o.textColor ?? '#f3f1ea'; g.font = `bold ${s * 0.13}px Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (const u of o.textU ?? [0.25]) g.fillText(o.text, u * s, s * 0.55, s * 0.4);
+      for (const u of o.textU ?? [0.25]) g.fillText(o.text, u * s, s * (o.textY ?? 0.6), s * 0.4);
     }
   });
 }
