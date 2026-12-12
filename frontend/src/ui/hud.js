@@ -47,12 +47,23 @@ export class HUD {
   }
   _tip(el, id) {
     const d = SOLDADOS[id], tip = this.el('#tooltip');
-    el.addEventListener('pointerenter', () => {
+    const mostrar = () => {
       tip.innerHTML = `<div class="rol">${d.rol} · ${d.coste} raciones</div><h3>${d.nombre}</h3><p>${d.desc}</p>`;
-      const r = el.getBoundingClientRect(); tip.style.left = Math.min(window.innerWidth - 300, Math.max(10, r.left - 90)) + 'px'; tip.style.top = (r.bottom + 12) + 'px'; tip.classList.add('on');
+      // El HUD está escalado con CSS zoom: pasar de píxeles de pantalla a píxeles del HUD.
+      const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+      const r = el.getBoundingClientRect(), W = window.innerWidth / k, H = window.innerHeight / k;
+      const tw = tip.offsetWidth || 300, th = tip.offsetHeight || 140;
+      let top = r.bottom / k + 12; if (top + th > H - 8) top = Math.max(8, r.top / k - th - 12);
+      tip.style.left = Math.min(W - tw - 10, Math.max(10, r.left / k - 90)) + 'px'; tip.style.top = top + 'px'; tip.classList.add('on');
+    };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') mostrar(); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') tip.classList.remove('on'); });
+    el.addEventListener('pointerdown', (e) => {
+      clearTimeout(this._tipT);
+      // En táctil no hay "pasar el mouse": en la selección de tropas, tocar una tarjeta muestra su descripción un rato.
+      if (e.pointerType === 'touch' && el.closest('#seleccion')) { mostrar(); this._tipFijo = performance.now(); this._tipT = setTimeout(() => tip.classList.remove('on'), 3200); }
+      else tip.classList.remove('on');
     });
-    el.addEventListener('pointerleave', () => tip.classList.remove('on'));
-    el.addEventListener('pointerdown', () => tip.classList.remove('on'));
   }
 
   /** Mapa del mundo: nodos de nivel en un camino. onPick(idx) */
@@ -95,7 +106,8 @@ export class HUD {
       slots.querySelectorAll('.tarjeta').forEach((el) => { this._tip(el, el.dataset.id); el.addEventListener('click', () => { elegidos.splice(elegidos.indexOf(el.dataset.id), 1); this.onSfx && this.onSfx('tarjeta'); render(); }); });
       grid.querySelectorAll('.tarjeta').forEach((el) => { this._tip(el, el.dataset.id); el.addEventListener('click', () => { if (elegidos.length < espacios && !elegidos.includes(el.dataset.id)) { elegidos.push(el.dataset.id); this.onSfx && this.onSfx('tarjeta'); render(); } }); });
       ir.disabled = elegidos.length < max;
-      this.el('#tooltip').classList.remove('on');
+      // (en táctil la descripción recién tocada se deja visible unos segundos)
+      if (!(performance.now() - (this._tipFijo || -1e9) < 600)) this.el('#tooltip').classList.remove('on');
     };
     render();
     ir.addEventListener('click', () => { this.closeScreen('seleccion'); onConfirm([...elegidos]); });

@@ -101,7 +101,8 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 
 ## Fase 5 — Pulido final
 - [x] Selección de tropas: tarjetas a todo color (sin el velo de recarga) y descripción visible por delante
-- [ ] Rendimiento (instancing, pooling), calidad adaptable, opciones de gráficos/audio
+- [x] **Celular (12/12/2026):** interfaz escalada a la pantalla, aviso "¡Girá el celular!" en vertical, pantalla completa + horizontal al primer toque, descripción de soldados al tocar en la selección, raciones más fáciles de tocar, cámara que se abre en pantallas angostas, calidad gráfica reducida en táctiles (resolución, sombras, MSAA). Publicable en Vercel (carpeta `frontend`, el progreso queda guardado en cada dispositivo)
+- [ ] Rendimiento (instancing, pooling), opciones de gráficos/audio
 - [ ] Balance de dificultad, tutoriales con humor, pantalla de carga
 - [ ] Pasada final de revisión AAA completa
 

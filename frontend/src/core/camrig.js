@@ -1,5 +1,7 @@
 // Rig de cámara: transiciones suaves entre encuadres, enfoque y temblor.
 import * as THREE from 'three';
+// En pantallas más angostas que 16:9 se abre el FOV para que entre todo el campo.
+const ajustarFov = (fov, aspect) => (aspect >= 1.7 ? fov : (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (1.7 / aspect)) * 180) / Math.PI);
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 export class CamRig {
   constructor(camera) { this.camera = camera; this.pos = new THREE.Vector3(); this.target = new THREE.Vector3(); this.fov = 30; this.tw = null; this.shake = 0; this.orbit = null; }
@@ -26,7 +28,8 @@ export class CamRig {
     const c = this.camera;
     c.position.copy(this.pos);
     if (shake > 0) c.position.add(new THREE.Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));
-    if (c.fov !== this.fov) { c.fov = this.fov; c.updateProjectionMatrix(); }
+    const f = ajustarFov(this.fov, c.aspect);
+    if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); }
     c.lookAt(this.target);
   }
 }

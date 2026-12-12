@@ -6,6 +6,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; user-select: none; -webkit-user-select: none; }
 #app { position: fixed; inset: 0; }
+/* Escala global de la interfaz (core/movil.js ajusta --ui según la pantalla). */
+#hud { zoom: var(--ui, 1); }
 #hud { position: fixed; inset: 0; pointer-events: none; font-family: var(--f-texto); color: #fff; }
 #hud .interactivo, #hud button { pointer-events: auto; }
 
@@ -40,7 +42,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 .tarjeta::before { content: ''; position: absolute; inset: 5px 5px 30px; border-radius: 8px; background: radial-gradient(circle at 50% 35%, #cfe8a0 0%, #93b552 70%, #6f8f36 100%); box-shadow: inset 0 0 0 2px rgba(26,18,32,0.45), inset 0 -10px 18px rgba(0,0,0,0.18); }
 .tarjeta .retrato { position: absolute; inset: 1px 2px 26px; background-size: cover; background-position: center 35%; filter: drop-shadow(0 3px 1px rgba(0,0,0,0.35)); }
 .tarjeta .coste { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-family: var(--f-titulo); font-size: 22px; color: #3a2a10; }
-.tarjeta:hover { transform: translateY(-4px) scale(1.04); }
+@media (hover: hover) { .tarjeta:hover { transform: translateY(-4px) scale(1.04); } }
 .tarjeta.sel { transform: translateY(8px) scale(0.96); filter: brightness(1.15); box-shadow: 0 0 0 4px var(--oro), 0 0 22px var(--oro); }
 .tarjeta.caro { filter: grayscale(0.7) brightness(0.7); }
 .tarjeta .recarga { position: absolute; inset: 0; background: rgba(15,15,25,0.62); transform-origin: top; pointer-events: none; }
@@ -49,7 +51,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 
 #pala { width: 92px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s; }
 #pala svg { width: 70px; height: 70px; filter: drop-shadow(0 4px 1px rgba(0,0,0,0.4)); transition: transform 0.2s; }
-#pala:hover svg { transform: rotate(-12deg) scale(1.08); }
+@media (hover: hover) { #pala:hover svg { transform: rotate(-12deg) scale(1.08); } }
 #pala.sel { box-shadow: 0 0 0 4px var(--oro), 0 0 22px var(--oro); }
 #pala.sel svg { transform: rotate(-30deg) translateY(-6px); }
 
@@ -65,7 +67,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 #esquina.visible { opacity: 1; }
 .btn-redondo { width: 62px; height: 62px; border-radius: 50%; border: 4px solid var(--borde); font-family: var(--f-titulo); font-size: 22px; color: #fff; cursor: pointer;
   background: radial-gradient(circle at 35% 30%, #9fb04f, #5d6b2f 70%); box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), 0 5px 0 rgba(0,0,0,0.4); transition: transform 0.12s; }
-.btn-redondo:hover { transform: scale(1.08); } .btn-redondo:active { transform: scale(0.94); }
+@media (hover: hover) { .btn-redondo:hover { transform: scale(1.08); } } .btn-redondo:active { transform: scale(0.94); }
 .btn-redondo.activo { background: radial-gradient(circle at 35% 30%, #ffe27a, #e0a018 70%); color: #3a2a10; }
 
 /* ---------- Progreso de oleadas ---------- */
@@ -102,7 +104,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 .btn-grande { font-family: var(--f-titulo); font-size: clamp(26px, 2.6vw, 42px); color: #fff; padding: 0.35em 1.4em 0.42em; cursor: pointer; border: 5px solid var(--borde); border-radius: 22px;
   background: linear-gradient(180deg, #ffcf3d 0%, #f39a12 60%, #d26f00 100%); -webkit-text-stroke: 0.08em var(--borde); paint-order: stroke fill;
   box-shadow: inset 0 4px 0 rgba(255,255,255,0.55), inset 0 -6px 0 rgba(0,0,0,0.2), 0 8px 0 var(--borde), 0 14px 24px rgba(0,0,0,0.4); transition: transform 0.12s; margin: 8px; }
-.btn-grande:hover { transform: translateY(-3px) scale(1.04); } .btn-grande:active { transform: translateY(5px); box-shadow: inset 0 4px 0 rgba(255,255,255,0.55), 0 3px 0 var(--borde); }
+@media (hover: hover) { .btn-grande:hover { transform: translateY(-3px) scale(1.04); } } .btn-grande:active { transform: translateY(5px); box-shadow: inset 0 4px 0 rgba(255,255,255,0.55), 0 3px 0 var(--borde); }
 .btn-grande.sec { font-size: clamp(18px, 1.7vw, 28px); background: linear-gradient(180deg, #a8c25a 0%, #6f8a2e 100%); }
 .panel { background: linear-gradient(180deg, #fbf3d4, #ead9a2); color: #2b2010; border: 5px solid var(--borde); border-radius: 26px; padding: 26px 40px 30px; text-align: center; box-shadow: inset 0 4px 0 #fff, 0 10px 0 rgba(0,0,0,0.4), 0 20px 40px rgba(0,0,0,0.5); animation: banner-in 0.5s cubic-bezier(.2,1.6,.4,1) both; min-width: 380px; }
 .panel h2 { margin: 0 0 6px; font-size: 52px; font-weight: 400; }
@@ -125,7 +127,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 .mapa-camino svg.ruta { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .nodo { position: absolute; width: 96px; height: 96px; transform: translate(-50%, -50%); border-radius: 50%; border: 5px solid var(--borde); cursor: pointer;
   background: radial-gradient(circle at 35% 30%, #fff6c8, #e9d9a6 60%, #b89f5a); box-shadow: inset 0 -6px 0 rgba(0,0,0,0.18), 0 6px 0 var(--borde), 0 12px 20px rgba(0,0,0,0.45); transition: transform 0.15s; display: flex; align-items: center; justify-content: center; }
-.nodo:hover { transform: translate(-50%, -50%) scale(1.1); }
+@media (hover: hover) { .nodo:hover { transform: translate(-50%, -50%) scale(1.1); } }
 .nodo .num { position: absolute; bottom: -18px; font-size: 26px; }
 .nodo .premio { width: 78px; height: 78px; background-size: cover; background-position: center 30%; border-radius: 50%; }
 .nodo.hecho { background: radial-gradient(circle at 35% 30%, #d8ffa0, #8fc23a 60%, #4f7a1a); }
@@ -143,7 +145,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 .sel-panel h3 { margin: 0 0 10px; font-family: var(--f-titulo); font-weight: 400; font-size: 30px; color: #3a4419; }
 .sel-slots { display: flex; gap: 8px; min-height: 120px; padding: 6px; border-radius: 14px; background: rgba(58,68,25,0.18); margin-bottom: 14px; }
 .sel-slot { width: 88px; height: 112px; border: 3px dashed rgba(58,68,25,0.45); border-radius: 12px; }
-.sel-grid { display: grid; grid-template-columns: repeat(6, 88px); gap: 10px; max-height: 50vh; overflow-y: auto; padding: 4px; }
+.sel-grid { display: grid; grid-template-columns: repeat(6, 88px); gap: 10px; max-height: calc(50vh / var(--ui, 1)); overflow-y: auto; padding: 4px; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
 .sel-slots .tarjeta .recarga, .sel-grid .tarjeta .recarga { display: none; }
 .sel-grid .tarjeta.usada { filter: grayscale(1) brightness(0.6); pointer-events: none; }
 .sel-zombis { width: 250px; }
@@ -167,3 +169,27 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f0a; use
 @keyframes pulso-adr { 40% { transform: scale(1.4) rotate(-15deg); } }
 .mundo-flecha { position: absolute; top: 50%; transform: translateY(-50%); font-size: 40px; padding: 0.3em 0.6em; z-index: 2; }
 .mundo-flecha.izq { left: 18px; } .mundo-flecha.der { right: 18px; }
+
+/* ---------- Celular / táctil ---------- */
+#jefe-barra { zoom: var(--ui, 1); }
+#girar { display: none; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px;
+  background: radial-gradient(ellipse at center, #3a4419, #12160a); color: var(--arena); font-family: var(--f-texto); font-weight: 800; }
+#girar .cartoon { font-size: 40px; }
+#girar p { margin: 0; font-size: 17px; max-width: 280px; }
+#girar .tel { font-size: 76px; animation: girar-tel 1.8s ease-in-out infinite; }
+@keyframes girar-tel { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { #girar { display: flex; } }
+/* En táctil: la descripción se lee más grande; la pantalla de selección usa casi todo el alto. */
+.movil #tooltip { width: 320px; }
+.movil #tooltip h3 { font-size: 26px; }
+.movil #tooltip p { font-size: 17px; }
+.movil #seleccion { justify-content: flex-start; padding-top: 6px; }
+.movil #seleccion .mapa-titulo { font-size: 38px; margin-bottom: 6px !important; }
+.movil #seleccion .btn-volver { top: 8px; left: 10px; }
+.movil .sel-panel { padding: 10px 16px 12px; }
+.movil .sel-panel h3 { font-size: 26px; margin-bottom: 6px; }
+.movil .sel-slots { margin-bottom: 10px; }
+.movil .sel-grid { grid-template-columns: repeat(8, 88px); max-height: max(130px, calc(100vh / var(--ui, 1) - 400px)); }
+.movil .sel-pie { margin-top: 8px; }
+.movil .sel-pie .btn-grande { margin: 4px; }
+.movil .creditos { display: none; }

@@ -14,6 +14,7 @@ import { Game } from './game/game.js';
 import { SOLDADOS, ZOMBIS, MUNDOS, construirNivel } from './game/config.js';
 import { progreso } from './game/progreso.js';
 import { aplicarAmbiente, actualizarAmbiente } from './core/ambiente.js';
+import { MOVIL, CALIDAD, iniciarMovil } from './core/movil.js';
 
 const NULL_AUDIO = { unlock() {}, sfx() {}, music() {}, setVolumes() {} };
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -25,7 +26,8 @@ loader.innerHTML = 'Preparando la trinchera...<div class="barra"><div></div></di
 document.body.appendChild(loader);
 const setLoad = (k) => (loader.querySelector('.barra div').style.width = k * 100 + '%');
 
-const stage = createStage(app);
+iniciarMovil();
+const stage = createStage(app, CALIDAD);
 const rig = new CamRig(stage.camera);
 const hud = new HUD(hudRoot);
 let audio = NULL_AUDIO;

@@ -9,6 +9,7 @@ import { buildBullet, buildShell, buildIceRocket, blobShadow } from './projectil
 import { VFX } from '../vfx/vfx.js';
 import { COMPORTAMIENTOS, NO_BLOQUEA, SUPERS } from './comportamientos.js';
 import { ZCOMP } from './zombisComp.js';
+import { MOVIL } from '../core/movil.js';
 import { buildBoomerang, buildGlob, buildSyringe } from './projectiles.js';
 
 const V = () => new THREE.Vector3();
@@ -25,6 +26,7 @@ function disposeMats(root) {
 
 export class Game {
   constructor({ stage, hud, audio, nivel, camRig }) {
+    this.radioRecoger = MOVIL ? 0.75 : 0.42; // con el dedo se toca menos preciso
     this.stage = stage; this.hud = hud; this.audio = audio; this.nivel = nivel; this.camRig = camRig;
     this.scene = stage.scene; this.camera = stage.camera;
     this.world = new THREE.Group(); this.scene.add(this.world);
@@ -128,7 +130,7 @@ export class Game {
       if (p.state === 'collect') continue;
       p.model.root.getWorldPosition(_v2);
       const d = ray.distanceSqToPoint(_v2);
-      if (d < 0.42 * 0.42 && d < bd) { bd = d; best = p; }
+      if (d < this.radioRecoger * this.radioRecoger && d < bd) { bd = d; best = p; }
     }
     return best;
   }

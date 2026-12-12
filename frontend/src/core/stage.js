@@ -17,7 +17,7 @@ const GradeShader = {
       c.rgb*=clamp(v,0.0,1.0); gl_FragColor=c; }`,
 };
 
-export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2 } = {}) {
+export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4 } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatioCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -49,7 +49,7 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2 } 
   scene.add(rim);
 
   const size = new THREE.Vector2();
-  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+  const rt = new THREE.WebGLRenderTarget(1, 1, { samples, type: THREE.HalfFloatType });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.5, 0.92);
