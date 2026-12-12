@@ -100,6 +100,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - [x] Mapa de niveles, desbloqueo de soldados, guardado de progreso en backend
 
 ## Fase 5 — Pulido final
+- [x] Selección de tropas: tarjetas a todo color (sin el velo de recarga) y descripción visible por delante
 - [ ] Rendimiento (instancing, pooling), calidad adaptable, opciones de gráficos/audio
 - [ ] Balance de dificultad, tutoriales con humor, pantalla de carga
 - [ ] Pasada final de revisión AAA completa
