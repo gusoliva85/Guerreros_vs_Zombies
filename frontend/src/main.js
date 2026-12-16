@@ -7,7 +7,7 @@ import { createStage } from './core/stage.js';
 import { CamRig } from './core/camrig.js';
 import { GAME_CAMERA, MENU_CAMERA, ZOMBIE_YAW } from './core/cameras.js';
 import { buildField } from './models/environment/campo.js';
-import { buildModel } from './models/index.js';
+import { buildModel, buildModelOpt, MODELS, precalentar } from './models/index.js';
 import { HUD } from './ui/hud.js';
 import { makeThumbs } from './ui/thumbs.js';
 import { Game } from './game/game.js';
@@ -15,6 +15,7 @@ import { SOLDADOS, ZOMBIS, MUNDOS, construirNivel } from './game/config.js';
 import { progreso } from './game/progreso.js';
 import { aplicarAmbiente, actualizarAmbiente } from './core/ambiente.js';
 import { MOVIL, CALIDAD, iniciarMovil } from './core/movil.js';
+import { setDetalle } from './core/three-lod.js';
 
 const NULL_AUDIO = { unlock() {}, sfx() {}, music() {}, setVolumes() {} };
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -27,6 +28,7 @@ document.body.appendChild(loader);
 const setLoad = (k) => (loader.querySelector('.barra div').style.width = k * 100 + '%');
 
 iniciarMovil();
+setDetalle(CALIDAD.detalle);
 const stage = createStage(app, CALIDAD);
 const rig = new CamRig(stage.camera);
 const hud = new HUD(hudRoot);
@@ -50,6 +52,25 @@ function nieblaDelCampo() {
   if (b && f) { f.color.copy(b.color); f.near = b.near; f.far = b.far; }
 }
 let decor = [];
+let sombraT = 0;
+
+// Retratos de tarjetas y HUD: imágenes ya generadas (public/retratos, con tools/retratos.mjs).
+// Generarlos al cargar es lento y en celulares puede no terminar nunca; sólo se generan los que falten.
+const LISTA_RETRATOS = () => [
+  ...Object.keys(SOLDADOS).map((id) => ({ key: id, id })),
+  ...Object.keys(ZOMBIS).map((id) => ({ key: 'z_' + id, id, yaw: -Math.PI / 2 - 0.5, action: 'idle', ...(id === 'rapel' ? { alto: 2.2 } : {}) })),
+  { key: 'racion', id: 'racion', yaw: 0.3, action: 'idle' },
+  { key: 'cabeza', id: 'recluta', yaw: -Math.PI / 2 - 0.4, fit: 'head', action: 'idle' },
+];
+async function cargarRetratos() {
+  const lista = LISTA_RETRATOS(), base = import.meta.env.BASE_URL + 'retratos/';
+  let hay = {};
+  try { const r = await fetch(base + 'index.json', { cache: 'no-cache' }); if (r.ok) hay = (await r.json()).archivos || {}; } catch { /* sin índice */ }
+  const out = {}, faltan = [];
+  for (const it of lista) { if (hay[it.key]) out[it.key] = base + hay[it.key]; else faltan.push(it); }
+  if (faltan.length) { try { Object.assign(out, makeThumbs(faltan)); } catch (e) { console.warn('retratos:', e); } }
+  return out;
+}
 
 async function boot() {
   setLoad(0.1);
@@ -62,13 +83,7 @@ async function boot() {
   stage.aimSun(4, 0, 2);
   setLoad(0.5);
   await sleep(0.05);
-  const thumbs = makeThumbs([
-    ...Object.keys(SOLDADOS).map((id) => ({ key: id, id })),
-    ...Object.keys(ZOMBIS).map((id) => ({ key: 'z_' + id, id, yaw: -Math.PI / 2 - 0.5, action: 'idle' })),
-    { key: 'racion', id: 'racion', yaw: 0.3, action: 'idle' },
-    { key: 'cabeza', id: 'recluta', yaw: -Math.PI / 2 - 0.4, fit: 'head', action: 'idle' },
-  ]);
-  hud.setThumbs(thumbs);
+  hud.setThumbs(await cargarRetratos());
   hud.onSfx = (n) => audio.sfx(n);
   setLoad(1);
   showMenu();
@@ -133,6 +148,14 @@ async function startGame(cinematic) {
   aplicarAmbiente(stage, nivel.ambiente);
   nieblaDelCampo();
   hud.buildCards(nivel.soldados);
+  // Prepara los modelos del nivel antes de empezar (la primera vez tarda un poco; después queda guardado).
+  const tiposZ = [...new Set(nivel.oleadas.flatMap((o) => (Array.isArray(o) ? o : o.zombis)))];
+  const aviso = document.createElement('div'); aviso.id = 'cargando'; aviso.className = 'cartoon';
+  aviso.innerHTML = 'Desplegando tropas...<div class="barra"><div></div></div>';
+  const mostrarAviso = setTimeout(() => document.body.appendChild(aviso), 250);
+  await precalentar([...nivel.soldados, ...tiposZ, 'minitanque', 'racion', 'tumba', 'blindaje'], stage,
+    (k) => (aviso.querySelector('.barra div').style.width = k * 100 + '%'));
+  clearTimeout(mostrarAviso); aviso.remove();
   game = new Game({ stage, hud, audio, nivel, camRig: rig });
   hud.onSelect = (id) => game && game.select(id);
   const total = nivel.oleadas.length;
@@ -212,12 +235,19 @@ stage.renderer.setAnimationLoop(() => {
   for (const d of decor) d.update(dt, t);
   if (game) game.update(dt);
   rig.update(dt, game ? game.vfx.shake : 0);
+  // En celulares los personajes no proyectan sombra: el mapa de sombras (escenario quieto) se rehace cada tanto.
+  if (CALIDAD.sombraCada) {
+    stage.renderer.shadowMap.autoUpdate = false;
+    sombraT -= dt; if (sombraT <= 0) { sombraT = CALIDAD.sombraCada; stage.renderer.shadowMap.needsUpdate = true; }
+  }
   stage.render();
 });
 
 boot();
 window.__gvz = {
-  get game() { return game; }, hud, progreso, cfg: { SOLDADOS, ZOMBIS, MUNDOS },
+  get game() { return game; }, hud, progreso, cfg: { SOLDADOS, ZOMBIS, MUNDOS }, modelos: { MODELS, buildModelOpt },
+  /** tools/retratos.mjs: genera todos los retratos. */
+  generarRetratos: () => makeThumbs(LISTA_RETRATOS(), 'image/webp', 0.88),
   /** Pruebas: jugar un nivel directamente. */
   jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false) { hud.closeScreen('menu'); hud.closeScreen('mapa'); actual = { nivel: construirNivel(mundo, idx), soldados }; return startGame(cine); },
   startGame(cine = false) { if (!actual) actual = { nivel: construirNivel(1, 3), soldados: ['cocinero', 'pistolero', 'ametrallador', 'mortero', 'bazuca', 'sacos', 'dinamitero', 'mina'] }; return startGame(cine); },

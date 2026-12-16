@@ -8,7 +8,7 @@ export const progreso = {
   datos: structuredClone(INICIAL),
   async cargar() {
     let d = null;
-    try { d = await fetch('/api/progreso').then((r) => (r.ok ? r.json() : null)); } catch { /* sin backend */ }
+    try { d = await fetch('/api/progreso', { signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined }).then((r) => (r.ok ? r.json() : null)); } catch { /* sin backend */ }
     if (!d || !d.desbloqueados) { try { d = { ...d, ...JSON.parse(localStorage.getItem(LOCAL) || 'null') }; } catch { /* nada */ } }
     this.datos = { ...structuredClone(INICIAL), ...(d || {}) };
     if (!Array.isArray(this.datos.desbloqueados) || !this.datos.desbloqueados.length) this.datos.desbloqueados = [...INICIAL.desbloqueados];

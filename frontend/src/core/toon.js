@@ -87,7 +87,7 @@ export function glow(color, intensity = 2.5, o = {}) {
 
 // ---------- Contorno (inverted hull) ----------
 const _outlineMats = new Map();
-function outlineMaterial(thickness, color) {
+export function outlineMaterial(thickness, color) {
   const key = thickness + '_' + color;
   if (_outlineMats.has(key)) return _outlineMats.get(key);
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
@@ -99,7 +99,7 @@ function outlineMaterial(thickness, color) {
        transformed += normalize(normal) * ${thickness.toFixed(4)} * _dist;`);
   };
   m.customProgramCacheKey = () => 'outline' + key;
-  m.userData.isOutline = true;
+  m.userData.isOutline = true; m.userData.grosor = thickness;
   _outlineMats.set(key, m);
   return m;
 }

@@ -5,6 +5,8 @@ export const ECONOMIA = {
   valorRacion: 25,
   caidaCielo: { primera: 5.5, intervaloMin: 9, intervaloMax: 12 },
   vidaRacionSuelo: 10, // segundos antes de desaparecer
+  // Multiplicador de los tiempos de raciones (cocineros y caída del cielo): 0.8 = salen un 20% antes.
+  ritmoRaciones: 0.8,
 };
 
 // tipo → lógica en comportamientos.js. recarga: R 7.5 · M 20 · L 30 · MX 50

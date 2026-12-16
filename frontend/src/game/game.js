@@ -1,7 +1,8 @@
 // Lógica principal de una partida: grilla, soldados, zombis, proyectiles, raciones,
 // mini-tanques, oleadas, input y condiciones de victoria/derrota.
 import * as THREE from 'three';
-import { buildModel } from '../models/index.js';
+import { buildModel, buildModelOpt } from '../models/index.js';
+import { liberarFusionadas } from '../models/optimizar.js';
 import { collectMaterials, setFlash, setTint } from '../core/toon.js';
 import { GRID, GAME_CAMERA, SOLDIER_YAW, ZOMBIE_YAW } from '../core/cameras.js';
 import { SOLDADOS, ZOMBIS, ECONOMIA } from './config.js';
@@ -21,6 +22,7 @@ const LIMITE_TANQUE = -0.45; // si un zombi cruza esto, arranca el mini-tanque
 const LIMITE_DERROTA = -1.55;
 
 function disposeMats(root) {
+  liberarFusionadas(root);
   root.traverse((o) => { if (o.isMesh && !o.userData.isOutlineMesh && o.material && o.material.userData && o.material.userData.flash) o.material.dispose(); });
 }
 
@@ -44,7 +46,7 @@ export class Game {
     this.speed = 1;
     this.paused = false;
     this.wave = { idx: 0, timer: nivel.primeraOleada, spawnedAll: false, total: nivel.oleadas.length };
-    this.skyTimer = nivel.sinCielo ? Infinity : ECONOMIA.caidaCielo.primera;
+    this.skyTimer = nivel.sinCielo ? Infinity : ECONOMIA.caidaCielo.primera * ECONOMIA.ritmoRaciones;
     this.tumbas = [];
     this.charcos = [];
     for (const [c, r] of nivel.tumbas || []) this._spawnTumba(c, r);
@@ -177,7 +179,7 @@ export class Game {
 
   // ---------------- Tumbas de guerra (obstáculos) ----------------
   _spawnTumba(c, r) {
-    const model = buildModel('tumba');
+    const model = buildModelOpt('tumba');
     model.root.position.set(c, 0, r); model.root.rotation.y = R(-0.3, 0.3);
     this.world.add(model.root);
     const t = { c, r, x: c, hp: 600, model, mats: collectMaterials(model.root), flash: 0 };
@@ -242,7 +244,7 @@ export class Game {
     if (this.state !== 'playing') return;
     const mundo = this.nivel.mundo || 1;
     const nombres = ['Zombot Acorazado', 'Zombot Demoledor', 'Zombot Sepulturero', 'Zombot Escorpión', 'Zombot Omega', 'Zombot Kraken', 'Zombot Glaciar', 'Zombot Dragón de Hierro', 'Zombot Rockstar'];
-    const model = buildModel('zombot', { mundo });
+    const model = buildModelOpt('zombot', { mundo });
     model.root.position.set(10.4, 0, 2); model.root.rotation.y = -0.35; model.root.scale.setScalar(0.88);
     this.world.add(model.root); model.play('walk');
     const max = 6000 + mundo * 1500;
@@ -424,7 +426,7 @@ export class Game {
       existente.popT = 0; this.vfx.dust(_v.set(c, 0, r), 8, 1); this.sfx('colocar', c, { pitch: 1.2 });
       return existente;
     }
-    const model = buildModel(id);
+    const model = buildModelOpt(id);
     model.root.position.set(c, 0, r);
     model.root.rotation.y = SOLDIER_YAW;
     const shadow = blobShadow(0.75); shadow.position.set(c, 0.025, r);
@@ -444,7 +446,7 @@ export class Game {
   }
 
   _ponerBlindaje(s, def) {
-    const model = buildModel('blindaje');
+    const model = buildModelOpt('blindaje');
     model.root.position.set(s.c, 0, s.r); model.root.rotation.y = SOLDIER_YAW;
     this.world.add(model.root); model.play('place');
     s.blindaje = { hp: def.vida, max: def.vida, model, mats: collectMaterials(model.root), etapa: 0 };
@@ -740,7 +742,7 @@ export class Game {
   // ---------------- Zombis ----------------
   _spawnZombie(id, r = Math.floor(Math.random() * GRID.rows), x = ENTRADA_X + R(0, 0.6)) {
     const def = ZOMBIS[id];
-    const model = buildModel(id);
+    const model = buildModelOpt(id);
     model.root.position.set(x, 0, r);
     model.root.rotation.y = ZOMBIE_YAW;
     model.play('walk');
@@ -1002,7 +1004,7 @@ export class Game {
 
   // ---------------- Mini-tanques ----------------
   _spawnTank(r) {
-    const model = buildModel('minitanque');
+    const model = buildModelOpt('minitanque');
     model.root.position.set(-0.95, 0, r);
     model.play('idle');
     const shadow = blobShadow(0.8);
@@ -1026,7 +1028,7 @@ export class Game {
 
   // ---------------- Raciones ----------------
   _spawnPickup(mode, pos, owner, kind = 'racion', valor = ECONOMIA.valorRacion) {
-    const model = kind === 'adrenalina' ? buildSyringe() : buildModel('racion');
+    const model = kind === 'adrenalina' ? buildSyringe() : buildModelOpt('racion');
     const p = { model, kind, state: mode, t: 0, life: kind === 'adrenalina' ? 14 : ECONOMIA.vidaRacionSuelo, value: valor };
     if (valor < ECONOMIA.valorRacion) model.root.scale.setScalar(0.72);
     if (mode === 'fall') {
@@ -1168,7 +1170,7 @@ export class Game {
     if (this.state === 'playing') {
       for (const id in this.cooldowns) this.cooldowns[id] = Math.max(0, this.cooldowns[id] - dt);
       this.skyTimer -= dt;
-      if (this.skyTimer <= 0) { this.skyTimer = R(ECONOMIA.caidaCielo.intervaloMin, ECONOMIA.caidaCielo.intervaloMax); this._spawnPickup('fall'); }
+      if (this.skyTimer <= 0) { this.skyTimer = R(ECONOMIA.caidaCielo.intervaloMin, ECONOMIA.caidaCielo.intervaloMax) * ECONOMIA.ritmoRaciones; this._spawnPickup('fall'); }
       this._updateWaves(dt);
     }
     this._fogatas = this.soldiers.filter((s) => s.def.tipo === 'fogata');

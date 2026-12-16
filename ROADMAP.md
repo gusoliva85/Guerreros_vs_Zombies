@@ -103,7 +103,9 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 ## Fase 5 — Pulido final
 - [x] Selección de tropas: tarjetas a todo color (sin el velo de recarga) y descripción visible por delante
 - [x] **Celular (12/12/2026):** interfaz escalada a la pantalla, aviso "¡Girá el celular!" en vertical, pantalla completa + horizontal al primer toque, descripción de soldados al tocar en la selección, raciones más fáciles de tocar, cámara que se abre en pantallas angostas, calidad gráfica reducida en táctiles (resolución, sombras, MSAA). Publicable en Vercel (carpeta `frontend`, el progreso queda guardado en cada dispositivo)
-- [ ] Rendimiento (instancing, pooling), opciones de gráficos/audio
+- [x] **Rendimiento (16/12/2026):** optimizador automático de modelos (`models/optimizar.js`): cada personaje se sondea (acciones, daño, desprendimientos) y sus piezas se juntan en pocas mallas con esqueleto; colores lisos horneados en vértices; partes que se caen y etapas de daño con su propio esqueleto. Detalle de geometría por calidad (`core/three-lod.js`). Retratos pre-generados en `public/retratos/` (`node tools/retratos.mjs`, con el juego servido) en vez de renderizarlos al cargar — era lo que dejaba el celular colgado. Modelos del nivel preparados antes de empezar (y guardados en el navegador), música programada con más margen. Escena de prueba (38 soldados + 25 zombis): 17.229 → ~2.400 draw calls, 105 → ~43 ms de render
+- [x] Raciones un 20% más rápidas (cocineros y cielo): `ECONOMIA.ritmoRaciones = 0.8`
+- [ ] Opciones de gráficos/audio en el menú
 - [ ] Balance de dificultad, tutoriales con humor, pantalla de carga
 - [ ] Pasada final de revisión AAA completa
 

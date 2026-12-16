@@ -9,8 +9,8 @@ import { createEngine } from './engine.js';
 import { SFX } from './sfx.js';
 import { TRACKS } from './music.js';
 
-const LOOKAHEAD_MS = 25;     // periodo del planificador
-const SCHEDULE_AHEAD = 0.15; // segundos programados por adelantado
+const LOOKAHEAD_MS = 50;     // periodo del planificador
+const SCHEDULE_AHEAD = 0.4;  // segundos programados por adelantado (margen ante cuadros lentos: sin cortes)
 
 let engine = null;
 let timer = null;
