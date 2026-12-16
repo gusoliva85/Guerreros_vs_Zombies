@@ -464,22 +464,23 @@ export const COMPORTAMIENTOS = {
     actualizar(g, s) { if (Math.random() < 0.12) { s.model.muzzle.getWorldPosition(_v); g.vfx.fire(_v); } },
   },
   avalancha: {
+    // El propio modelo (bola con cara) rueda por la fila y crece mientras junta nieve.
     alColocar(g, s) {
-      s.model.play('shoot'); s.hits = new Set();
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 2), new THREE.MeshToonMaterial({ color: 0xf4faff }));
-      m.position.set(s.x, 0.42, s.r); g.world.add(m); s.bola = { m, x: s.x };
+      s.model.play('shoot'); s.hits = new Set(); s.bola = { x: s.x };
       g.sfx('minitanque', s.x, { pitch: 0.6 });
     },
     actualizar(g, s, dt) {
       const b = s.bola; if (!b) return;
-      b.x += s.def.avalancha.velocidad * dt; b.m.position.x = b.x; b.m.rotation.z -= dt * 9;
-      const sc = 1 + Math.min(0.5, (b.x - s.x) * 0.06); b.m.scale.setScalar(sc); b.m.position.y = 0.42 * sc;
+      b.x += s.def.avalancha.velocidad * dt;
+      const sc = 1 + Math.min(0.5, (b.x - s.x) * 0.06);
+      s.model.root.position.x = b.x; s.model.root.scale.setScalar(sc);
+      if (s.shadow) { s.shadow.position.x = b.x; s.shadow.scale.setScalar(sc); }
       if (Math.random() < 0.8) g.vfx.dust(_v.set(b.x - 0.3, 0.05, s.r), 2, 0.7);
-      for (const z of g.zombies) if (!z.dying && !z.volando && z.r === s.r && !s.hits.has(z) && Math.abs(z.x - b.x) < 0.45) {
+      for (const z of g.zombies) if (!z.dying && !z.volando && z.r === s.r && !s.hits.has(z) && Math.abs(z.x - b.x) < 0.45 * sc) {
         s.hits.add(z); g._damageZombie(z, s.def.avalancha.danio, 'golpe'); z.slowT = Math.max(z.slowT, 4); if (!z.def.grande) z.empuje = 0.6;
         g.vfx.ice(_v.set(z.x, 0.4, z.r), 0.6); g.vfx.shake = Math.max(g.vfx.shake, 0.05);
       }
-      if (b.x > 10.5) { g.world.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); s.bola = null; g._removeSoldier(s, true); }
+      if (b.x > 10.5) { s.bola = null; g.vfx.ice(_v.set(b.x, 0.4, s.r), 1); g._removeSoldier(s, true); }
     },
   },
   quitanieves: {
@@ -491,6 +492,8 @@ export const COMPORTAMIENTOS = {
         for (const z of g.zombies) if (!z.dying && !z.volando && z.r === s.r && z.x > s.x && !z.def.grande) { z.empuje = Math.max(0, 9.2 - z.x); z.eating = null; }
         for (let x = s.x; x < 10; x += 0.4) g.vfx.dust(_v.set(x, 0.1, s.r), 3, 1);
       }
+      // la maquinita sale arrancando por la fila
+      if (s.t2 > 0.4) { const x = s.x + (s.t2 - 0.4) ** 2 * 9; s.model.root.position.x = x; if (s.shadow) s.shadow.position.x = x; }
       if (s.t2 > 1.2) g._removeSoldier(s, true);
     },
   },

@@ -51,8 +51,8 @@ export function build() {
   mesh(mine, sph(R, 30, 22), mIron);
   const F = buildFace(mine, mIron, {
     R, eyeSize: 0.06, eyeGap: 0.075, eyeY: 0.08, iris: 0x1a1220, pupil: 0.85, lidMat: mLid, lid: 0.5,
-    browMat: mBrow, browY: 0.44, browX: 0.36, browTilt: 0, browLen: 0.06, browThick: 0.016,
-    noseR: 0, ears: false, mouth: null, white: 0xe8ecf0,
+    browMat: mBrow, browY: 0.46, browX: 0.34, browTilt: 0, browLen: 0.08, browThick: 0.022,
+    noseR: 0, ears: false, mouth: null, white: 0xd4d8de,
   });
   const mouth = openMouth(F, { y: -0.2, w: 0.075, h: 0.04, bottomTeeth: true, open: 0.15 });
   // banda ecuatorial con remaches (relieve)
@@ -146,7 +146,7 @@ export function build() {
       F.blink(blink);
       F.eyes.scale.setScalar(eyeS);
       F.lids.forEach((l) => (l.rotation.x = -1.4 + lid * 2.0));
-      F.brows.forEach((b, i) => { b.rotation.z = b.userData.baseRoll + (i ? -browT : browT); b.position.y = b.userData.baseY + browY; });
+      F.brows.forEach((b, i) => { b.rotation.z = b.userData.baseRoll + (i ? browT : -browT); b.position.y = b.userData.baseY + browY; });
       mouth.set(mo, mw);
       bulb.material = light > 0.5 ? mLight : mLightOff;
       halo.visible = light > 0.5; halo.scale.setScalar(1 + Math.sin(t * 14) * 0.15);

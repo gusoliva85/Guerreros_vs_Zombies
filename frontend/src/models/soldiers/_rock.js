@@ -354,7 +354,7 @@ export function rocker(body, o) {
   const R = o.R ?? 0.19;
   const head = grp(neck, [0, R * 0.9, 0]);
   const skull = mesh(head, sph(R, 28, 20), o.headMat ?? o.skin, [0, 0, 0], [0, 0, 0], [1, 0.97, 1.02]);
-  const F = buildFace(head, o.skin, Object.assign({ R, eyeSize: 0.064, eyeGap: 0.078, eyeY: -0.04, eyeOut: 0.004, pupil: 0.8, lidMat: o.skin, lid: 0.5, mouth: null, nostrils: false }, o.face || {}));
+  const F = buildFace(head, o.skin, Object.assign({ R, eyeSize: 0.064, eyeGap: 0.078, eyeY: -0.04, eyeOut: 0.004, pupil: 0.8, lidMat: o.skin, lid: 0.5, mouth: null, nostrils: false, ears: false }, o.face || {}));
   const shR = new THREE.Object3D(); shR.position.set(0.01, top * 0.78, 0.124 * g); torso.add(shR);
   const shL = new THREE.Object3D(); shL.position.set(0.01, top * 0.78, -0.124 * g); torso.add(shL);
   const out = { torso, torsoMesh, neck, head, skull, F, shR, shL, R, legs };

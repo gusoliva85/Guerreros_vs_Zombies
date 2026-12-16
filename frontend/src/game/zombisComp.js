@@ -265,6 +265,7 @@ export const ZCOMP = {
       const quiere = agua && !cerca && !z.eating;
       if (quiere !== !!z.buceando) {
         z.buceando = quiere; z.volando = quiere; z.bajoTierra = quiere;
+        z.model.play(quiere ? 'dig' : 'emerge'); // nada sumergido (asoma el snorkel) / sale de un salto
         g.vfx.ring(_v.set(z.x, 0.07, z.r), 0.7, 0xffffff); g.sfx('hielo', z.x, { pitch: 0.5, volume: 0.4 });
       }
       if (z.buceando) { z.model.root.position.y += (-0.85 - z.model.root.position.y) * Math.min(1, dt * 4); if (Math.random() < dt * 3) g.vfx.sparkle(_v.set(z.x, 0.08, z.r), 0xdff6ff, 1); }

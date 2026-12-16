@@ -169,7 +169,7 @@ export function guard(body, M, o = {}) {
   const top = prof[prof.length - 1][1];
   if (o.skirt !== false) {
     // faldón del tabardo (delante y detrás), un poco acampanado
-    const sk = [[prof[1][0] + 0.012, 0.07], [prof[1][0] + 0.02, 0.0], [prof[1][0] + 0.04, -0.07]];
+    const sk = [[prof[1][0] + 0.04, -0.07], [prof[1][0] + 0.02, 0.0], [prof[1][0] + 0.012, 0.07]];
     bake(chest, o.skirtMat ?? M.tabard, (q) => {
       mesh(q, lathe(sk, 10, Math.PI / 2 - 0.75, 1.5), M.tabard, [0, 0, 0], [0, 0, 0], ts);
       mesh(q, lathe(sk, 10, Math.PI * 1.5 - 0.75, 1.5), M.tabard, [0, 0, 0], [0, 0, 0], ts);

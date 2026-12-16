@@ -119,7 +119,6 @@ export function build() {
   bake(cymIn, toon(0xb08020, { rimStrength: 0 }), (g) => { for (const r of [0.06, 0.09, 0.115]) mesh(g, torus(r, 0.0018, 3, 32), null, [0, 0.003 - r * 0.07, 0], [Math.PI / 2, 0, 0]); }, { noOutline: true });
   // onda expansiva (anillo horizontal) y anillos frontales
   const wave = soundRings(body, [0.05, 0.05, 0], 0xff9ad8, 2, { rot: [-Math.PI / 2, 0, 0], r: 0.3, tube: 0.02, grow: 2.2, travel: 0 });
-  const front2 = soundRings(bd, [0.1, 0, 0], 0xffd23a, 1, { r: 0.12, grow: 1.6, travel: 0.3 });
 
   finish(root);
   report(root, 'baterista');
@@ -153,7 +152,7 @@ export function build() {
       let cymW = 0;
       let blink = blinkAt(t, seed), mo = 0.4 + kick * 0.2, mw = 1, eyeS = 1;
       F.brows.forEach((b) => { b.position.y = b.userData.baseY; b.rotation.z = b.userData.baseRoll; });
-      wave.update(null); front2.update(null);
+      wave.update(null);
 
       // --- golpe a dos manos ---
       const s = st.get('shoot');
@@ -174,7 +173,6 @@ export function build() {
         blink = s > T - 0.03 && s < T + 0.05 ? 0.8 : 0;
         F.brows.forEach((b) => { b.position.y += kf(s, [[0, 0], [0.12, 0.03], [T, -0.01], [0.45, 0]]); });
         wave.update(s > T ? (s - T) / 0.28 : null);
-        front2.update(s > T ? (s - T) / 0.25 : null);
       }
       handR.position.copy(tmp); handR.rotation.set(0, 0, rx);
       handL.position.copy(tmp2); handL.rotation.set(0, 0, lx);

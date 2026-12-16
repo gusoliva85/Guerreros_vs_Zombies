@@ -17,7 +17,7 @@ export function build() {
 
   // ---------- Materiales ----------
   const M = arcMats('rompe', { seed: 19, name: 'ROMPE', mitt: '#5a4a3a', mittStripe: '#e0a020', scarfA: '#e0a020', scarfB: '#2a2a2a', skin: 0xf0b896, brow: 0xb04a1e, camo: ['#d4dde5', '#a8b6c3', '#7e90a2', '#c0ccd7'] });
-  const mHelmet = toon(0xf2f2ee, { rim: 0xffffff, rimStrength: 0.45 });
+  const mHelmet = toon(0xe8b830, { rim: 0xfff0c0, rimStrength: 0.35 });
   const mHaz = toon(0xffffff, { map: hazardTex('rompe', '#f2c418', '#1c1a1e', 10) });
   const mLamp = glow(0xfff2a0, 2.4);
   const mLampBeam = glow(0xfff2a0, 0.9, { transparent: true, opacity: 0.18, depthWrite: false, additive: true });
@@ -31,7 +31,7 @@ export function build() {
 
   // ---------- Cuerpo ----------
   const A = arctic(body, M, {
-    seed, hat: null, girth: 1.26, R: 0.195, bootScale: 1.2,
+    seed, hat: null, girth: 1.15, R: 0.195, bootScale: 1.2,
     prof: [[0, -0.03], [0.14, -0.03], [0.18, 0.02], [0.19, 0.1], [0.182, 0.17], [0.152, 0.226], [0.09, 0.262], [0, 0.272]],
     face: { iris: 0x2a4a6a, browTilt: 0.3, browThick: 0.024, browLen: 0.075, browY: 0.26, eyeY: -0.0, noseR: 0.044, noseY: -0.18 },
     mouth: { y: -0.43, w: 0.06, h: 0.04, open: 0.7 },
@@ -92,7 +92,7 @@ export function build() {
   const st = actions({ shoot: 0.42, shoot_back: 0.5, hurt: 0.3, place: 0.42 });
   const P = new THREE.Vector3();
   const strike = (u, imp) => ({
-    a: kf(u, [[0, 0.95], [imp * 0.55, 2.3], [imp, -0.45], [imp + 0.08, -0.35], [0.42, 0.95]]),
+    a: kf(u, [[0, 1.95], [imp * 0.55, 2.4], [imp, -0.45], [imp + 0.08, -0.35], [0.42, 1.95]]),
     lean: kf(u, [[0, 0], [imp * 0.55, 0.12], [imp, -0.28], [imp + 0.12, -0.2], [0.42, 0]]),
   });
   return {
@@ -106,11 +106,11 @@ export function build() {
       const br = Math.sin(t * 1.8);
       torso.scale.set(1 + br * 0.012, 1 + br * 0.02, 1 + br * 0.012);
       torso.rotation.set(0, 0, -0.04 + br * 0.015);
-      head.rotation.set(Math.sin(t * 0.9) * 0.05, -0.15 + Math.sin(t * 0.6) * 0.1, 0.06 + br * 0.02);
-      let a = 0.95 + Math.sin(t * 1.8) * 0.04, lean = 0, blink = blinkAt(t, seed), mo = 0.45 + Math.max(0, Math.sin(t * 6)) * 0.12, mw = 0.8;
+      head.rotation.set(Math.sin(t * 0.9) * 0.05, 0.15 + Math.sin(t * 0.6) * 0.1, 0.06 + br * 0.02);
+      let a = 1.95 + Math.sin(t * 1.8) * 0.04, lean = 0, blink = blinkAt(t, seed), mo = 0.45 + Math.max(0, Math.sin(t * 6)) * 0.12, mw = 0.8;
       let chipU = -1;
       flaps.forEach((f, i) => { const s = i ? 1 : -1; f.rotation.set(s * (0.1 + Math.sin(t * 2.6 + i) * 0.08), 0, Math.sin(t * 3.1 + i) * 0.1); });
-      mLampBeam.opacity = 0.14 + Math.sin(t * 3) * 0.03;
+      mLampBeam.opacity = 0.07 + Math.sin(t * 3) * 0.02;
       F.brows.forEach((b) => { b.rotation.z = b.userData.baseRoll; });
 
       const s = st.get('shoot'), sb = st.get('shoot_back');

@@ -74,19 +74,21 @@ export function build(opts = {}) {
     ...[0, 1, 2, 3].map((i) => xform(roundedBox(0.012, 0.014, 0.16, 0.005, 1), [0.006, -0.06 - i * 0.03, 0.04])),
     xform(roundedBox(0.02, 0.13, 0.19, 0.01, 1), [0.0, -0.105, 0.04]),
   ]), mDark, front).userData.outlineThickness = 0.005;
-  const dials = mesh(merge([
-    xform(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 14), [0.01, 0.09, -0.1], [0, 0, Math.PI / 2]),
-  ]), mDial, front);
-  dials.userData.outlineThickness = 0.006;
-  const dial2 = mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.025, 14), mDial, front, [0.01, 0.09, 0.0], [0, 0, Math.PI / 2]);
-  dial2.userData.outlineThickness = 0.006;
-  const needles = mesh(merge([xform(roundedBox(0.004, 0.035, 0.006, 0.002, 1), [0.025, 0.1, -0.1], [0.6, 0, 0]), xform(roundedBox(0.004, 0.028, 0.006, 0.002, 1), [0.025, 0.1, 0.0], [-0.9, 0, 0])]), mDark, front);
-  needles.userData.noOutline = true;
-  const lampBase = mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.03, 12), mSteel, front, [0.01, 0.09, 0.12], [0, 0, Math.PI / 2]);
-  const lamp = mesh(new THREE.SphereGeometry(0.03, 12, 8), mLamp, front, [0.03, 0.09, 0.12]);
   // puerta lateral del lado cámara (estado 2 cuelga abierta) + cables y chispa detrás
   const hinge = group(armorG, [0.16, -0.05, -BD / 2 - 0.004]);
-  mesh(roundedBox(0.2, 0.2, 0.018, 0.012, 2), mSteel, hinge, [-0.11, 0, 0]).userData.outlineThickness = 0.008;
+  mesh(roundedBox(0.24, 0.22, 0.018, 0.012, 2), mSteel, hinge, [-0.13, 0.02, 0]).userData.outlineThickness = 0.008;
+  // diales en la puerta (lado cámara)
+  const dials = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.025, 14), mDial, hinge, [-0.19, 0.06, -0.015], [Math.PI / 2, 0, 0]);
+  dials.userData.outlineThickness = 0.006;
+  const dial2 = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.025, 14), mDial, hinge, [-0.08, 0.07, -0.015], [Math.PI / 2, 0, 0]);
+  dial2.userData.outlineThickness = 0.006;
+  const needles = mesh(merge([xform(roundedBox(0.006, 0.04, 0.004, 0.002, 1), [0, 0.016, 0]), xform(roundedBox(0.006, 0.03, 0.004, 0.002, 1), [0.11, 0.024, 0], [0, 0, -1.0])]), mDark, hinge, [-0.19, 0.06, -0.03]);
+  needles.userData.noOutline = true;
+  // botonera de colores
+  mesh(merge([0, 1, 2].map((i) => xform(roundedBox(0.035, 0.03, 0.02, 0.008, 1), [-0.21 + i * 0.05, -0.05, -0.012]))), mWireR, hinge).userData.outlineThickness = 0.005;
+  // sirena roja en la esquina superior delantera
+  const lampBase = mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.03, 14), mSteel, armorG, [0.13, BH / 2 + 0.01, -0.13]);
+  const lamp = mesh(new THREE.SphereGeometry(0.05, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mLamp, armorG, [0.13, BH / 2 + 0.025, -0.13]);
   const wires = mesh(merge([
     tube([[0.12, 0.05, -0.2], [0.05, -0.02, -0.25], [-0.02, -0.08, -0.2], [-0.08, -0.12, -0.24]], 0.012, 12, 5),
   ]), mWireR, armorG);
@@ -152,7 +154,7 @@ export function build(opts = {}) {
     bulb.scale.setScalar(Math.sin(t * 5) > 0 ? 1 : 0.55);
     spark.visible = stage >= 2 && Math.sin(t * 31) > 0.3;
     spark.rotation.set(t * 9, t * 7, 0); spark.scale.setScalar(0.6 + 0.6 * Math.abs(Math.sin(t * 41)));
-    needles.rotation.x = 0.2 * Math.sin(t * (stage ? 9 : 2));
+    needles.rotation.z = 0.25 * Math.sin(t * (stage ? 9 : 2));
     // humo en bucle que sube y se disipa
     const k = (t * 0.9) % 1;
     puff.position.set(-BW / 2 - 0.02 - k * 0.12, 0.42 + k * 0.32, -0.1);

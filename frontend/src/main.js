@@ -217,7 +217,7 @@ stage.renderer.setAnimationLoop(() => {
 
 boot();
 window.__gvz = {
-  get game() { return game; }, hud, progreso,
+  get game() { return game; }, hud, progreso, cfg: { SOLDADOS, ZOMBIS, MUNDOS },
   /** Pruebas: jugar un nivel directamente. */
   jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false) { hud.closeScreen('menu'); hud.closeScreen('mapa'); actual = { nivel: construirNivel(mundo, idx), soldados }; return startGame(cine); },
   startGame(cine = false) { if (!actual) actual = { nivel: construirNivel(1, 3), soldados: ['cocinero', 'pistolero', 'ametrallador', 'mortero', 'bazuca', 'sacos', 'dinamitero', 'mina'] }; return startGame(cine); },

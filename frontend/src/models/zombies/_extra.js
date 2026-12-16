@@ -143,7 +143,7 @@ export function miniZombie(parent, cfg = {}) {
   }
   const spine = group(hips, [0, 0.0, 0]);
   mesh(G.torso, M.jacket, spine, null, null, [1, 1, 0.88]);
-  mesh(G.belt, M.leather, spine, null, null, [1, 1, 0.88]);
+  if (cfg.belt !== false) mesh(G.belt, M.leather, spine, null, null, [1, 1, 0.88]);
   const chest = group(spine, [0, 0.19, 0]);
   const arms = {};
   for (const [side, sz] of [['L', -1], ['R', 1]]) {

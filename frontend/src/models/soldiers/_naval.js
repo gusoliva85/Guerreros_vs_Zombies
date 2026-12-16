@@ -49,7 +49,7 @@ export function ropeTex(base = '#d9bf86') {
 /** Salvavidas rojo/blanco por cuartos (u alrededor del aro) con letras. */
 export function buoyTex(key = 'buoy', red = '#e0302a', text = '') {
   return paintedTexture('navBuoy_' + key, 256, (g, s) => {
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f6f3ec' : red; g.fillRect(i * s / 8, 0, s / 8 + 1, s); }
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#dedad2' : red; g.fillRect(i * s / 8, 0, s / 8 + 1, s); }
     const gr = g.createLinearGradient(0, 0, 0, s);
     gr.addColorStop(0, 'rgba(0,0,0,0.18)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.08)'); gr.addColorStop(1, 'rgba(0,0,0,0.18)');
     g.fillStyle = gr; g.fillRect(0, 0, s, s);

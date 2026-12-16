@@ -29,7 +29,7 @@ export function build() {
 
   // ---------- Cuerpo ----------
   const A = arctic(body, M, {
-    seed, hat: 'hood', girth: 1.05, R: 0.19,
+    seed, hat: 'hood', hatOpts: { open: 1.3 }, girth: 1.05, R: 0.19,
     face: { eyeY: 0.0, browY: 0.34, browThick: 0.022, browLen: 0.07, browTilt: 0.25, iris: 0x2a4a6a },
     mouth: { y: -0.5, w: 0.04, h: 0.025, open: 0.3 },
   });
@@ -116,7 +116,7 @@ export function build() {
       const shiver = Math.sin(t * 47) * 0.004 * (Math.sin(t * 0.7) > 0.6 ? 1 : 0.2);
       gunPivot.position.set(0.11, 0.13 + br * 0.004, 0.1 + shiver);
       gunPivot.rotation.set(0.04, 0.1 + Math.sin(t * 0.45) * 0.05, 0.03);
-      head.rotation.set(shiver * 3, 0.1 + Math.sin(t * 0.45) * 0.05, 0.1);
+      head.rotation.set(shiver * 3, -0.5 + Math.sin(t * 0.45) * 0.05, 0.1);
       lobes[0].rotation.z = Math.sin(t * 3) * 0.05; lobes[1].rotation.z = -Math.sin(t * 3) * 0.05;
       mCore.color.setRGB(0.42, 0.89, 1).multiplyScalar(1.4 + Math.sin(t * 3) * 0.35);
       let blink = blinkAt(t, seed), squint = 0.55, open2 = 0.05, mo = 0.3, mw = 1;
