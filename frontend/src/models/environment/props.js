@@ -21,7 +21,7 @@ export const geo = {
 /** Geometría de saco terrero tipo "almohada" (con cintura en los extremos). */
 export function sandbagGeometry() {
   if (G.sandbag) return G.sandbag;
-  const g = roundedBox(0.36, 0.15, 0.21, 0.07, 3);
+  const g = roundedBox(0.36, 0.15, 0.21, 0.07, THREE.getDetalle && THREE.getDetalle() < 1 ? 2 : 3); // hay cientos: en celular, menos caras
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);

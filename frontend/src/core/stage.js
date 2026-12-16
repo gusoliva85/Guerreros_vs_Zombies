@@ -17,8 +17,12 @@ const GradeShader = {
       c.rgb*=clamp(v,0.0,1.0); gl_FragColor=c; }`,
 };
 
-export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4 } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4, ligero = false } = {}) {
+  // En celulares: sin preserveDrawingBuffer (copia extra del cuadro en cada frame) y sin pedir la GPU "potente",
+  // que en algunos teléfonos fuerza modos que el sistema termina cortando.
+  const renderer = new THREE.WebGLRenderer({
+    antialias: false, powerPreference: ligero ? 'default' : 'high-performance', preserveDrawingBuffer: !ligero,
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatioCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -49,7 +53,10 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
   scene.add(rim);
 
   const size = new THREE.Vector2();
-  const rt = new THREE.WebGLRenderTarget(1, 1, { samples, type: THREE.HalfFloatType });
+  // Búfer HDR (half float) sólo si la GPU puede dibujar en él; si no, 8 bits (el bloom se ve algo más suave).
+  const gl = renderer.getContext();
+  const hdr = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: hdr ? samples : 0, type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.5, 0.92);

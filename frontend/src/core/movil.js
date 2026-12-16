@@ -7,7 +7,7 @@ export const MOVIL = mm('(pointer: coarse)') && !mm('(pointer: fine)');
 
 /** Calidad de render según dispositivo. */
 export const CALIDAD = MOVIL
-  ? { pixelRatioCap: 1.5, shadowSize: 1024, samples: 2, detalle: 0.45, sombrasPj: false, sombraCada: 0.5 }
+  ? { pixelRatioCap: 1, shadowSize: 1024, samples: 0, detalle: 0.45, sombrasPj: false, sombraCada: 0.5, ligero: true }
   : { pixelRatioCap: 2, shadowSize: 2048, samples: 4, detalle: 0.6, sombrasPj: true, sombraCada: 0 };
 
 // La interfaz está diseñada a 1280×760; en pantallas más chicas se escala entera (CSS zoom).

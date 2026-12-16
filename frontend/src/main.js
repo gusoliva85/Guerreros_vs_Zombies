@@ -7,7 +7,8 @@ import { createStage } from './core/stage.js';
 import { CamRig } from './core/camrig.js';
 import { GAME_CAMERA, MENU_CAMERA, ZOMBIE_YAW } from './core/cameras.js';
 import { buildField } from './models/environment/campo.js';
-import { buildModel, buildModelOpt, MODELS, precalentar } from './models/index.js';
+import { buildModelOpt, MODELS, precalentar } from './models/index.js';
+import { liberarFusionadas } from './models/optimizar.js';
 import { HUD } from './ui/hud.js';
 import { makeThumbs } from './ui/thumbs.js';
 import { Game } from './game/game.js';
@@ -94,9 +95,9 @@ async function boot() {
   window.__ready = true;
 }
 
-function clearDecor() { for (const d of decor) stage.scene.remove(d.root); decor = []; }
+function clearDecor() { for (const d of decor) { stage.scene.remove(d.root); liberarFusionadas(d.root); } decor = []; }
 function addDecor(id, x, z, action = 'idle', yaw = ZOMBIE_YAW) {
-  const m = buildModel(id); m.root.position.set(x, 0, z); m.root.rotation.y = yaw; m.play(action);
+  const m = buildModelOpt(id); m.root.position.set(x, 0, z); m.root.rotation.y = yaw; m.play(action);
   stage.scene.add(m.root); decor.push(m); return m;
 }
 
@@ -224,6 +225,28 @@ const canvas = stage.renderer.domElement;
 canvas.addEventListener('pointermove', (e) => { if (game) canvas.style.cursor = game.pointerMove(toNdc(e)); });
 canvas.addEventListener('pointerdown', (e) => { audio.unlock(); if (game) game.pointerDown(toNdc(e), e.button); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Si la GPU del celular corta el contexto WebGL (falta de memoria, otra app, etc.), Chrome muestra una cara triste
+// en lugar del juego. Three.js intenta recuperarlo; si en unos segundos no vuelve, se ofrece recargar.
+let avisoGpu = null, tGpu = 0;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  console.warn('WebGL: contexto perdido');
+  clearTimeout(tGpu);
+  tGpu = setTimeout(() => {
+    if (avisoGpu) return;
+    avisoGpu = document.createElement('div'); avisoGpu.id = 'cargando'; avisoGpu.className = 'cartoon';
+    avisoGpu.innerHTML = 'Se reinició el video del dispositivo<div style="font-size:.6em;margin:.6em 0">Tu progreso quedó guardado.</div><button class="btn-grande">Recargar</button>';
+    avisoGpu.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.appendChild(avisoGpu);
+  }, 3000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  console.warn('WebGL: contexto recuperado');
+  clearTimeout(tGpu);
+  if (avisoGpu) { avisoGpu.remove(); avisoGpu = null; }
+  stage.resize();
+});
 
 // ---- Bucle principal ----
 let t = 0, last = performance.now();
