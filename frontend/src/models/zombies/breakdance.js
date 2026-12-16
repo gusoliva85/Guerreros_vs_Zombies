@@ -61,7 +61,7 @@ export function build(opts = {}) {
   mats.jacket.map = trackTex('J', '#2c5fb0', [0.08, 0.62]); mats.jacket.needsUpdate = true;
   mats.pants.map = trackTex('P', '#24508f', [0.0, 0.5]); mats.pants.needsUpdate = true;
   mats.jacketPlain.color.set(0xf2f2f2);
-  mats.boot.color.set(0xf4f4f0); mats.sole.color.set(0xc8302a); mats.lace.color.set(0x7cff3a);
+  mats.boot.color.set(0xd2d2cc); mats.boot.userData.rimStrength.value = 0.15; mats.sole.color.set(0xc8302a); mats.lace.color.set(0x7cff3a);
 
   // gorra al revés (visera hacia la nuca)
   const mCap = toon(0xc8302a, { rimStrength: 0.3 });

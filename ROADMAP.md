@@ -10,23 +10,24 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 
 ---
 
-## 📍 Estado actual (12/12/2026) — los 9 mundos son jugables
+## 📍 Estado actual (16/12/2026) — los 9 mundos jugables y con arte HD completo
 
 | Mundo | Mecánica propia | Jugabilidad | Arte HD soldados | Arte HD zombis | Escenario |
 |---|---|---|---|---|---|
 | 1 · Trinchera | — (básico) | ✅ | ✅ | ✅ | ✅ |
-| 2 · Ciudad en Ruinas | saltos, globos, escudos | ✅ | ✅ | ✅ | 🔄 |
-| 3 · Frente Nocturno | noche, tumbas de guerra | ✅ | 🔄 | 🔄 | 🔄 |
-| 4 · Desierto Táctico | tormentas de arena | ✅ | 🔄 | 🔄 | 🔄 |
-| 5 · Base Futurista | casillas de energía | ✅ | 🔄 | ⬜ | 🔄 |
-| 6 · Puerto Naval | marea, balsas, agua | ✅ | ⬜ | ⬜ | 🔄 |
-| 7 · Frente Ártico | viento helado, congelamiento | ✅ | ⬜ | ⬜ | 🔄 |
-| 8 · Castillo Medieval-Militar | hechizos (gallinas), tumbas | ✅ | ⬜ | ⬜ | 🔄 |
-| 9 · Rock & Roll | música: rock / balada / metal | ✅ | ⬜ | ⬜ | 🔄 |
+| 2 · Ciudad en Ruinas | saltos, globos, escudos | ✅ | ✅ | ✅ | ✅ |
+| 3 · Frente Nocturno | noche, tumbas de guerra | ✅ | ✅ | ✅ | ✅ |
+| 4 · Desierto Táctico | tormentas de arena | ✅ | ✅ | ✅ | ✅ |
+| 5 · Base Futurista | casillas de energía | ✅ | ✅ | ✅ | ✅ |
+| 6 · Puerto Naval | marea, balsas, agua | ✅ | ✅ | ✅ | ✅ |
+| 7 · Frente Ártico | viento helado, congelamiento | ✅ | ✅ | ✅ | ✅ |
+| 8 · Castillo Medieval-Militar | hechizos (gallinas), tumbas | ✅ | ✅ | ✅ | ✅ |
+| 9 · Rock & Roll | música: rock / balada / metal | ✅ | ✅ | ✅ | ✅ |
 
-✅ hecho · 🔄 en curso · 🟡 parcial · ⬜ pendiente — Modelos sin arte HD = cápsulas de colores provisionales.
+✅ hecho · 🔄 en curso · ⬜ pendiente — Ya no queda ningún modelo provisional (cápsulas de colores).
 
-**Arte en curso (subagentes en paralelo):** soldados M3 · soldados M4 · soldados M5 · zombis M3–M4 · escenarios de los 9 mundos. Soldados M1 ✅ · Soldados M2 ✅.
+**Celular:** ✅ interfaz escalada, controles táctiles, aviso de girar, calidad adaptada. Publicado en Vercel (carpeta `frontend`).
+**Prueba integral (16/12):** en cada mundo se colocan todos sus soldados y aparecen todos sus zombis a la vez → sin errores.
 **VFX AAA:** ✅ terminado (partículas instanciadas, humo cel-shaded, explosiones, hielo, marcas en el suelo).
 **Jefes Zombot:** ✅ jugables (uno por mundo, en el nivel 10).
 **Próximos pasos:** arte de soldados M5–M9 y zombis M5–M9 por lotes → arte final de los Zombots → pulido (balance, rendimiento, tutorial).
