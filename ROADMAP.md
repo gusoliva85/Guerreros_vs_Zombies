@@ -26,7 +26,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 
 ✅ hecho · 🔄 en curso · ⬜ pendiente — Ya no queda ningún modelo provisional (cápsulas de colores).
 
-**Celular:** ✅ interfaz escalada, controles táctiles, aviso de girar, calidad adaptada. Publicado en Vercel (carpeta `frontend`). **16/12:** corregido el WebGL que se caía en celulares (cara triste): menú con modelos optimizados, render ligero (1×, sin MSAA) y aviso para recargar si la GPU corta el contexto.
+**Celular:** ✅ interfaz escalada, controles táctiles, aviso de girar, calidad adaptada. Publicado en Vercel (carpeta `frontend`). **19/12:** modo celular propio para que no se caiga WebGL: render directo sin posprocesado (sin bloom ni búferes HDR), sin mapa de sombras, texturas a la mitad, resolución 1×; si la GPU igual corta, recarga sola en calidad mínima y, si vuelve a pasar, muestra GPU y etapa para diagnosticar. Forzar calidad: `?calidad=alta|celular|minima`.
 **Prueba integral (16/12):** en cada mundo se colocan todos sus soldados y aparecen todos sus zombis a la vez → sin errores.
 **VFX AAA:** ✅ terminado (partículas instanciadas, humo cel-shaded, explosiones, hielo, marcas en el suelo).
 **Jefes Zombot:** ✅ jugables (uno por mundo, en el nivel 10).

@@ -17,7 +17,7 @@ const GradeShader = {
       c.rgb*=clamp(v,0.0,1.0); gl_FragColor=c; }`,
 };
 
-export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4, ligero = false } = {}) {
+export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4, ligero = false, sombras = true } = {}) {
   // En celulares: sin preserveDrawingBuffer (copia extra del cuadro en cada frame) y sin pedir la GPU "potente",
   // que en algunos teléfonos fuerza modos que el sistema termina cortando.
   const renderer = new THREE.WebGLRenderer({
@@ -27,7 +27,9 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = sombras;
+  // Celular: no se verifica cada shader con llamadas síncronas a la GPU (traban y en algunos equipos la cuelgan).
+  if (ligero) renderer.debug.checkShaderErrors = false;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
@@ -40,7 +42,7 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d0, 2.6);
   sun.position.set(-6, 14, 10);
-  sun.castShadow = true;
+  sun.castShadow = sombras;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
@@ -53,6 +55,7 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
   scene.add(rim);
 
   const size = new THREE.Vector2();
+  if (ligero) return stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size });
   // Búfer HDR (half float) sólo si la GPU puede dibujar en él; si no, 8 bits (el bloom se ve algo más suave).
   const gl = renderer.getContext();
   const hdr = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
@@ -83,6 +86,35 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
     renderer, scene, camera, composer, sun, hemi, rim, bloom, grade, size, resize,
     render() { composer.render(); },
     /** Centra la sombra del sol sobre un punto. */
+    aimSun(x, y, z) { sun.target.position.set(x, y, z); sun.position.set(x - 6, y + 14, z + 10); },
+  };
+}
+
+/**
+ * Versión para celulares: se dibuja directo en la pantalla (tone mapping y sRGB dentro de cada shader),
+ * sin EffectComposer: ni búfer HDR, ni cadena de bloom (≈10 texturas intermedias), ni pasadas extra.
+ * La viñeta se imita con una capa CSS (no cuesta GPU de WebGL).
+ */
+function stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size }) {
+  const vin = document.createElement('div');
+  vin.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,0.28) 100%)';
+  container.appendChild(vin);
+  function resize() {
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = w + 'px';
+    renderer.domElement.style.height = h + 'px';
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    size.set(w, h);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  return {
+    renderer, scene, camera, composer: null, sun, hemi, rim, size, resize, ligero: true,
+    bloom: { strength: 0 }, grade: null, // ambiente.js ajusta bloom.strength: acá no tiene efecto
+    render() { renderer.render(scene, camera); },
     aimSun(x, y, z) { sun.target.position.set(x, y, z); sun.position.set(x - 6, y + 14, z + 10); },
   };
 }

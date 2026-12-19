@@ -181,6 +181,7 @@ export function capsule(radius, length, cap = 8, radial = 16) {
 const _texCache = new Map();
 /** Textura de camuflaje caricaturesco. colors: array de 3-4 colores css. */
 export function camoTexture(colors = ['#6b7a3a', '#4f5c2a', '#8a8d4f', '#3b3f22'], seed = 1, size = 256) {
+  size = tamTex(size);
   const key = 'camo' + colors.join() + seed + size;
   if (_texCache.has(key)) return _texCache.get(key);
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -205,20 +206,27 @@ export function camoTexture(colors = ['#6b7a3a', '#4f5c2a', '#8a8d4f', '#3b3f22'
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = ANISO;
   _texCache.set(key, t);
   return t;
 }
 
 /** Textura genérica pintada con una función (ctx, size) => void. Cacheada por key. */
+// En celulares las texturas pintadas se hacen más chicas (menos memoria de video). En PC, escala 1.
+let TEX_ESCALA = 1, ANISO = 8;
+/** Escala de las texturas procedurales creadas desde ahora (1 = original). */
+export function setEscalaTexturas(k) { TEX_ESCALA = k; ANISO = k < 1 ? 1 : 8; }
+const tamTex = (n) => (TEX_ESCALA >= 1 ? n : Math.max(16, Math.round(n * TEX_ESCALA)));
+
 export function paintedTexture(key, size, paint, { repeat = false, srgb = true } = {}) {
   if (_texCache.has(key)) return _texCache.get(key);
+  size = tamTex(size);
   const c = document.createElement('canvas'); c.width = c.height = size;
   paint(c.getContext('2d'), size);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = ANISO;
   _texCache.set(key, t);
   return t;
 }

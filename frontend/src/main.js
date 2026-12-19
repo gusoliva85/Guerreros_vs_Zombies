@@ -15,7 +15,8 @@ import { Game } from './game/game.js';
 import { SOLDADOS, ZOMBIS, MUNDOS, construirNivel } from './game/config.js';
 import { progreso } from './game/progreso.js';
 import { aplicarAmbiente, actualizarAmbiente } from './core/ambiente.js';
-import { MOVIL, CALIDAD, iniciarMovil } from './core/movil.js';
+import { MOVIL, CALIDAD, CAIDAS_GPU, iniciarMovil, registrarCaidaGpu } from './core/movil.js';
+import { setEscalaTexturas } from './core/toon.js';
 import { setDetalle } from './core/three-lod.js';
 
 const NULL_AUDIO = { unlock() {}, sfx() {}, music() {}, setVolumes() {} };
@@ -30,6 +31,7 @@ const setLoad = (k) => (loader.querySelector('.barra div').style.width = k * 100
 
 iniciarMovil();
 setDetalle(CALIDAD.detalle);
+setEscalaTexturas(CALIDAD.texturas);
 const stage = createStage(app, CALIDAD);
 const rig = new CamRig(stage.camera);
 const hud = new HUD(hudRoot);
@@ -80,19 +82,25 @@ async function boot() {
   if (p.ajustes) volumes = { music: p.ajustes.musica ?? volumes.music, sfx: p.ajustes.efectos ?? volumes.sfx };
   audio.setVolumes(volumes);
   setLoad(0.3);
+  marcarEtapa('escenario');
   ponerCampo('trinchera');
   stage.aimSun(4, 0, 2);
   setLoad(0.5);
   await sleep(0.05);
+  marcarEtapa('retratos');
   hud.setThumbs(await cargarRetratos());
   hud.onSfx = (n) => audio.sfx(n);
   setLoad(1);
+  marcarEtapa('menu');
   showMenu();
-  stage.renderer.compile(stage.scene, stage.camera);
+  // Celular: los shaders se compilan en segundo plano (KHR_parallel_shader_compile) en vez de todos de golpe.
+  if (CALIDAD.ligero && stage.renderer.compileAsync) await stage.renderer.compileAsync(stage.scene, stage.camera).catch(() => {});
+  else stage.renderer.compile(stage.scene, stage.camera);
   await sleep(0.3);
   loader.classList.add('oculta');
   setTimeout(() => loader.remove(), 700);
   window.__ready = true;
+  marcarEtapa('menu-listo');
 }
 
 function clearDecor() { for (const d of decor) { stage.scene.remove(d.root); liberarFusionadas(d.root); } decor = []; }
@@ -154,9 +162,11 @@ async function startGame(cinematic) {
   const aviso = document.createElement('div'); aviso.id = 'cargando'; aviso.className = 'cartoon';
   aviso.innerHTML = 'Desplegando tropas...<div class="barra"><div></div></div>';
   const mostrarAviso = setTimeout(() => document.body.appendChild(aviso), 250);
+  marcarEtapa('precalentar');
   await precalentar([...nivel.soldados, ...tiposZ, 'minitanque', 'racion', 'tumba', 'blindaje'], stage,
     (k) => (aviso.querySelector('.barra div').style.width = k * 100 + '%'));
   clearTimeout(mostrarAviso); aviso.remove();
+  marcarEtapa('partida');
   game = new Game({ stage, hud, audio, nivel, camRig: rig });
   hud.onSelect = (id) => game && game.select(id);
   const total = nivel.oleadas.length;
@@ -226,27 +236,35 @@ canvas.addEventListener('pointermove', (e) => { if (game) canvas.style.cursor = 
 canvas.addEventListener('pointerdown', (e) => { audio.unlock(); if (game) game.pointerDown(toNdc(e), e.button); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// Si la GPU del celular corta el contexto WebGL (falta de memoria, otra app, etc.), Chrome muestra una cara triste
-// en lugar del juego. Three.js intenta recuperarlo; si en unos segundos no vuelve, se ofrece recargar.
-let avisoGpu = null, tGpu = 0;
+// Si la GPU corta el contexto WebGL (falta de memoria de video, otra app, el sistema), Chrome muestra una cara triste.
+// En celulares: se anota la caída y se recarga sola en calidad mínima. Si ya estaba en mínima, se muestra un aviso
+// con los datos del equipo para poder diagnosticarlo. En PC: aviso con botón para recargar.
+let avisoGpu = null;
+function datosGpu() {
+  try {
+    const gl = stage.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || '?';
+  } catch { return '?'; }
+}
+const GPU = datosGpu();
+let etapa = 'inicio';
+const marcarEtapa = (e) => { etapa = e; try { localStorage.setItem('gvz-gpu-etapa', e); } catch { /* nada */ } };
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  console.warn('WebGL: contexto perdido');
-  clearTimeout(tGpu);
-  tGpu = setTimeout(() => {
-    if (avisoGpu) return;
-    avisoGpu = document.createElement('div'); avisoGpu.id = 'cargando'; avisoGpu.className = 'cartoon';
-    avisoGpu.innerHTML = 'Se reinició el video del dispositivo<div style="font-size:.6em;margin:.6em 0">Tu progreso quedó guardado.</div><button class="btn-grande">Recargar</button>';
-    avisoGpu.querySelector('button').addEventListener('click', () => location.reload());
-    document.body.appendChild(avisoGpu);
-  }, 3000);
+  console.warn('WebGL: contexto perdido en', etapa);
+  if (avisoGpu) return;
+  if (MOVIL) registrarCaidaGpu();
+  const auto = MOVIL && !CALIDAD.minimo;
+  avisoGpu = document.createElement('div'); avisoGpu.id = 'cargando'; avisoGpu.className = 'cartoon';
+  avisoGpu.innerHTML = auto
+    ? 'Ajustando los gráficos a tu celular...'
+    : 'Se reinició el video del dispositivo<div style="font-size:.6em;margin:.6em 0">Tu progreso quedó guardado.</div><button class="btn-grande">Recargar</button>'
+      + `<div style="font:12px monospace;opacity:.6;margin-top:1.2em;text-shadow:none">GPU: ${GPU.replace(/</g, '')} · etapa: ${etapa} · caídas: ${CAIDAS_GPU + 1}</div>`;
+  const btn = avisoGpu.querySelector('button'); if (btn) btn.addEventListener('click', () => location.reload());
+  document.body.appendChild(avisoGpu);
+  if (auto) setTimeout(() => location.reload(), 1200);
 });
-canvas.addEventListener('webglcontextrestored', () => {
-  console.warn('WebGL: contexto recuperado');
-  clearTimeout(tGpu);
-  if (avisoGpu) { avisoGpu.remove(); avisoGpu = null; }
-  stage.resize();
-});
+canvas.addEventListener('webglcontextrestored', () => console.warn('WebGL: contexto recuperado'));
 
 // ---- Bucle principal ----
 let t = 0, last = performance.now();
@@ -267,7 +285,7 @@ stage.renderer.setAnimationLoop(() => {
 });
 
 boot();
-window.__gvz = {
+window.__gvz = { stage,
   get game() { return game; }, hud, progreso, cfg: { SOLDADOS, ZOMBIS, MUNDOS }, modelos: { MODELS, buildModelOpt },
   /** tools/retratos.mjs: genera todos los retratos. */
   generarRetratos: () => makeThumbs(LISTA_RETRATOS(), 'image/webp', 0.88),
