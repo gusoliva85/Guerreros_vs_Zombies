@@ -298,3 +298,14 @@ window.__gvz = { stage,
   jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false) { hud.closeScreen('menu'); hud.closeScreen('mapa'); actual = { nivel: construirNivel(mundo, idx), soldados }; return startGame(cine); },
   startGame(cine = false) { if (!actual) actual = { nivel: construirNivel(1, 3), soldados: ['cocinero', 'pistolero', 'ametrallador', 'mortero', 'bazuca', 'sacos', 'dinamitero', 'mina'] }; return startGame(cine); },
 };
+
+// ---- PWA: service worker (public/sw.js), sólo en producción: el servidor de desarrollo no se toca ----
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // la primera visita carga todo antes de que el SW tome el control: se le pasa la lista para que lo guarde
+  try { performance.setResourceTimingBufferSize(2000); } catch { /* opcional */ }
+  const registrarSW = () => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
+    const urls = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin));
+    if (reg.active) reg.active.postMessage({ tipo: 'precargar', urls });
+  }).catch((e) => console.warn('Service worker:', e));
+  if (document.readyState === 'complete') registrarSW(); else window.addEventListener('load', registrarSW);
+}

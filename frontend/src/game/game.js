@@ -13,6 +13,9 @@ import { ZCOMP } from './zombisComp.js';
 import { MOVIL } from '../core/movil.js';
 import { buildBoomerang, buildGlob, buildSyringe } from './projectiles.js';
 
+// Desplazamiento visual del jefe Zombot hacia la izquierda (su lógica sigue en j.x; los impactos, en los segmentos).
+const JEFE_DX = -0.45;
+
 const V = () => new THREE.Vector3();
 const _v = V(), _v2 = V();
 const R = (a, b) => a + Math.random() * (b - a);
@@ -245,7 +248,10 @@ export class Game {
     const mundo = this.nivel.mundo || 1;
     const nombres = ['Zombot Acorazado', 'Zombot Demoledor', 'Zombot Sepulturero', 'Zombot Escorpión', 'Zombot Omega', 'Zombot Kraken', 'Zombot Glaciar', 'Zombot Dragón de Hierro', 'Zombot Rockstar'];
     const model = buildModelOpt('zombot', { mundo });
-    model.root.position.set(10.4, 0, 2); model.root.rotation.y = -0.35; model.root.scale.setScalar(0.88);
+    // Encuadre (sólo visual): el modelo va JEFE_DX a la izquierda de su posición lógica, mira a los soldados girado
+    // hacia la cámara y se escala según su altura para que entre entero en pantalla (cúpula y sombrero incluidos).
+    const alto = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()).y || 3;
+    model.root.position.set(10.4 + JEFE_DX, 0, 2); model.root.rotation.y = Math.PI + 0.5; model.root.scale.setScalar(Math.min(0.76, 3.0 / alto));
     this.world.add(model.root); model.play('walk');
     const max = 6000 + mundo * 1500;
     this.jefe = { nombre: nombres[mundo - 1] || 'Zombot', mundo, hp: max, max, model, mats: collectMaterials(model.root), x: 10.4, ataqueT: 5, flash: 0, segs: [], muerto: false };
@@ -272,12 +278,12 @@ export class Game {
   _updateJefe(dt) {
     const j = this.jefe;
     j.model.update(dt, this.time);
-    if (j.x > 9.25) { j.x = Math.max(9.25, j.x - dt * 0.6); j.model.root.position.x = j.x; if (j.x <= 9.25) j.model.play('idle'); }
+    if (j.x > 9.25) { j.x = Math.max(9.25, j.x - dt * 0.6); j.model.root.position.x = j.x + JEFE_DX; if (j.x <= 9.25) j.model.play('idle'); }
     if (j.flash > 0) { j.flash = Math.max(0, j.flash - dt * 6); setFlash(j.mats, j.flash * 0.18); }
     if (this.jefeBarra) this.jefeBarra.querySelector('.jb-vida').style.width = `${Math.max(0, (j.hp / j.max) * 100)}%`;
     if (j.muerto) {
       j.finT += dt;
-      if (Math.random() < 0.3 && j.finT < 2.2) this.vfx.explosion(_v.set(R(9.2, 10.4), R(0.5, 2.5), R(1, 3)), R(0.5, 1));
+      if (Math.random() < 0.3 && j.finT < 2.2) this.vfx.explosion(_v.set(R(9.2, 10.4) + JEFE_DX, R(0.5, 2.5), R(1, 3)), R(0.5, 1));
       j.model.root.position.y = -Math.max(0, j.finT - 1.5) * 1.5; j.model.root.rotation.z = Math.min(0.5, j.finT * 0.2);
       if (j.finT > 3) { this.world.remove(j.model.root); this.jefe = null; }
       return;
@@ -294,11 +300,17 @@ export class Game {
       j.model.play('summon');
       const pool = (this.nivel.pool || ['recluta']).filter((id) => !ZOMBIS[id].grande && ZOMBIS[id].velocidad > 0);
       const n = 2 + (j.hp < j.max * 0.5 ? 1 : 0);
-      for (let i = 0; i < n; i++) this.later(0.4 + i * 0.3, () => {
+      // Aviso: anillos verdes en las casillas donde van a caer, antes de que lleguen.
+      const destinos = [];
+      for (let i = 0; i < n; i++) destinos.push({ r: Math.floor(Math.random() * GRID.rows), x1: R(7.2, 8.3) });
+      for (const d of destinos) for (let k = 0; k < 3; k++) this.later(k * 0.22, () => this.vfx.ring(_v.set(d.x1, 0.05, d.r), 0.7, 0x7dff5a));
+      destinos.forEach((d, i) => this.later(0.6 + i * 0.3, () => {
+        if (!this.jefe || this.jefe.muerto) return;
         const id = pool[Math.floor(Math.random() * pool.length)] || 'recluta';
-        const z = this._spawnZombie(id, Math.floor(Math.random() * GRID.rows), 9.2);
-        if (!z.volando) z.arco = { x0: 9.6, x1: R(7.2, 8.3), t: 0, dur: 0.9, h: 1.2 };
-      });
+        const z = this._spawnZombie(id, d.r, 9.2);
+        if (!z.volando) z.arco = { x0: 9.6 + JEFE_DX, x1: d.x1, t: 0, dur: 0.9, h: 1.2 };
+        this.vfx.dust(_v.set(d.x1, 0, d.r), 8, 0.8);
+      }));
       this.sfx('gemido', 9.5, { pitch: 0.5, volume: 1 });
       return;
     }

@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { buildModel } from '../models/index.js';
 import { setDetalle, getDetalle } from '../core/three-lod.js';
 
-export function makeThumbs(list, formato = 'image/png', calidad = 0.9) {
-  const S = 256;
+// S: lado en píxeles (tools/icono.mjs lo pide grande para el ícono de la app).
+export function makeThumbs(list, formato = 'image/png', calidad = 0.9, S = 256) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   r.setSize(S, S); r.setPixelRatio(1);
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
@@ -17,9 +17,10 @@ export function makeThumbs(list, formato = 'image/png', calidad = 0.9) {
   const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
   const out = {};
   const det = getDetalle(); setDetalle(1); // los retratos, con el detalle completo
-  for (const { key: k, id, yaw = -0.5, fit = 'body', action, alto = Infinity } of list) {
+  for (const { key: k, id, yaw = -0.5, fit = 'body', action, alto = Infinity, preparar } of list) {
     const m = buildModel(id);
     if (action) m.play(action);
+    if (preparar) preparar(m.root); // p. ej. tools/icono.mjs oculta piezas que ensucian el ícono
     m.update(0.5, 0.5);
     m.root.rotation.y = yaw;
     scene.add(m.root);

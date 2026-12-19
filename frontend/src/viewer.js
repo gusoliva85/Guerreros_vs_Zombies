@@ -18,8 +18,9 @@ const TEMA = q.get('tema') || 'trinchera';
 const stage = createStage(document.getElementById('app'));
 const { scene, camera } = stage;
 const insts = [];
+const OPTS = q.get('mundo') ? { mundo: +q.get('mundo') } : undefined;
 const add = (id, x, z, yaw, action) => {
-  const m = buildModel(id); m.root.position.set(x, 0, z); m.root.rotation.y = yaw;
+  const m = buildModel(id, OPTS); m.root.position.set(x, 0, z); m.root.rotation.y = yaw;
   scene.add(m.root); if (action) m.play(action); insts.push(m); return m;
 };
 const isZ = (id) => ZOMBIE_IDS.includes(id);
@@ -52,9 +53,10 @@ if (q.get('scene') === 'field') {
 } else {
   const id = q.get('model') || 'pistolero';
   if (q.get('ground') !== '0') { field = buildField(); scene.add(field.root); }
-  const m = add(id, 2, 2, isZ(id) ? ZOMBIE_YAW : SOLDIER_YAW);
+  const m = add(id, 2, 2, q.has('yaw') ? +q.get('yaw') : isZ(id) ? ZOMBIE_YAW : SOLDIER_YAW);
   if (q.get('action')) m.play(q.get('action'));
   if (q.get('cam') === 'game') applyCamera(camera, GAME_CAMERA);
+  else if (q.get('cam') === 'jefe') { camera.fov = 30; camera.position.set(0.2, 2.6, 2 + 9); camera.lookAt(2, 1.5, 2); camera.updateProjectionMatrix(); }
   else { camera.fov = 28; camera.position.set(2, 1.25, 2 + 3.6); camera.lookAt(2, 0.5, 2); camera.updateProjectionMatrix(); }
   stage.aimSun(2, 0, 2);
 }
