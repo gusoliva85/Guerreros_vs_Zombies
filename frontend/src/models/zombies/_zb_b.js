@@ -43,13 +43,15 @@ export function escorpion() {
       return { cabina: [0.2, 0.42, 0], hombroF: [0.6, 0.05, -0.55], hombroA: [0.6, 0.05, 0.55] };
     },
     sombrero(cabeza, M) { // antiparras y pañuelo del desierto
-      mesh(new THREE.TorusGeometry(0.27, 0.025, 6, 24), toon(0x5a3a22), cabeza, [0, 0.12, 0], [Math.PI / 2, 0, 0], [1, 1, 1]);
-      for (const z of [-0.09, 0.09]) {
-        const l = group(cabeza, [0.2, 0.17, z], [0, 0, -0.5]);
+      mesh(new THREE.TorusGeometry(0.255, 0.025, 6, 24), toon(0x5a3a22), cabeza, [-0.02, 0.2, 0], [Math.PI / 2, 0.45, 0]);
+      for (const z of [-0.09, 0.09]) { // antiparras subidas a la frente: los ojos quedan a la vista
+        const l = group(cabeza, [0.13, 0.27, z], [0, 0, 0.5]);
         mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 14), M.metal, l, null, [0, 0, Math.PI / 2]);
         mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.01, 14), glow(0xffb050, 1.4), l, [0.035, 0, 0], [0, 0, Math.PI / 2]).userData.noOutline = true;
       }
-      mesh(new THREE.SphereGeometry(0.29, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 4), toon(0xc84a2a), cabeza, [0, -0.02, 0]);
+      // pañuelo anudado al cuello (no tapa la boca) con la punta colgando
+      mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 20), toon(0xc84a2a), cabeza, [-0.02, -0.25, 0], [Math.PI / 2, 0, 0]);
+      mesh(new THREE.ConeGeometry(0.09, 0.16, 4), toon(0xc84a2a), cabeza, [0.14, -0.33, -0.08], [Math.PI, 0, 0.3]);
     },
     armaFrente(h, M) {
       rotula(h, M, 0.16);
@@ -98,7 +100,7 @@ export function escorpion() {
 // energía en el pecho, halo giratorio, cañón de plasma con bobinas y una mano que genera una esfera de energía.
 export function omega() {
   return zombot({
-    mundo: 5, locomocion: 'flota', oxido: 0,
+    mundo: 5, locomocion: 'flota', oxido: 0, carga: 0.6,
     colores: { base: 0xe2e6ef, oscuro: 0x353a4a, acento: 0x7a84a0, luz: 0xff3a8a, uniforme: 0x3a3a52, ojos: 0x40f0ff, vidrio: 0xffc8e8, rim: 0xd8f4ff },
     chasis(torso, M) {
       const huevo = mesh(new THREE.SphereGeometry(0.78, 32, 22), M.placaLisa, torso, [0, 0.4, 0], null, [1.05, 0.9, 1.05]);
@@ -117,8 +119,8 @@ export function omega() {
       return { cabina: [0.05, 1.0, 0], hombroF: [0.1, 0.55, -0.98], hombroA: [0.1, 0.55, 0.98], nucleo, anillo };
     },
     sombrero(cabeza, M) { // visor cibernético
-      mesh(new THREE.TorusGeometry(0.275, 0.04, 8, 28, Math.PI * 1.2), M.oscuro, cabeza, [0, 0.07, 0], [Math.PI / 2, 0, -Math.PI * 0.6]);
-      mesh(roundedBox(0.06, 0.07, 0.36, 0.02, 1), glow(0x40f0ff, 2.6), cabeza, [0.25, 0.08, -0.02], [0, 0.35, 0]).userData.noOutline = true;
+      mesh(new THREE.TorusGeometry(0.265, 0.04, 8, 28, Math.PI * 1.2), M.oscuro, cabeza, [-0.02, 0.17, 0], [Math.PI / 2, 0.45, -Math.PI * 0.6]);
+      mesh(roundedBox(0.05, 0.05, 0.34, 0.02, 1), glow(0x40f0ff, 2.6), cabeza, [0.2, 0.22, -0.02], [0, 0.35, -0.5]).userData.noOutline = true; // visor en la frente
       mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), M.metal, cabeza, [-0.1, 0.35, 0.12], [0.3, 0, 0.2]);
       mesh(new THREE.SphereGeometry(0.03, 8, 6), M.luz, cabeza, [-0.13, 0.5, 0.17]).userData.noOutline = true;
     },
@@ -127,6 +129,9 @@ export function omega() {
       mesh(new THREE.TorusGeometry(0.25, 0.02, 6, 24), M.luz, h, null, [0, 0, Math.PI / 2]).userData.noOutline = true;
       const ant = group(h, [0.1, -0.45, 0], [0, 0, 0.5]);
       mesh(capsule(0.12, 0.3), M.oscuro, ant);
+      // vástagos que unen hombro, antebrazo y cañón (antes parecían piezas sueltas)
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10), M.metal, h, [0.06, -0.22, 0], [0, 0, 0.3]).userData.noOutline = true;
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 10), M.metal, h, [0.24, -0.6, 0], [0, 0, 0.75]).userData.noOutline = true;
       const canon = group(h, [0.35, -0.75, 0]);
       mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 20), M.placaLisa, canon, [0.3, 0, 0], [0, 0, -Math.PI / 2]);
       const bob = [];
@@ -139,6 +144,7 @@ export function omega() {
       mesh(new THREE.SphereGeometry(0.24, 18, 14), M.placaLisa, h);
       const ant = group(h, [0.1, -0.45, 0], [0, 0, 0.3]);
       mesh(capsule(0.12, 0.3), M.oscuro, ant);
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10), M.metal, h, [0.05, -0.22, 0], [0, 0, 0.2]).userData.noOutline = true;
       const mano = group(h, [0.25, -0.82, 0], [0, 0, 0.6]);
       mesh(roundedBox(0.26, 0.12, 0.26, 0.05, 2), M.placaLisa, mano);
       for (const [z, r] of [[-0.09, 0.2], [0, 0], [0.09, -0.2]]) mesh(capsule(0.035, 0.14), M.oscuro, mano, [0.17, 0.04, z], [r, 0, -0.9]);
@@ -146,13 +152,18 @@ export function omega() {
       return { orbe, invocar(k) { orbe.scale.setScalar(1 + k * 1.6); } };
     },
     extras(Z, M) {
+      // mástil curvo en la espalda que sostiene el halo (antes flotaba suelto)
+      const mastil = new THREE.CatmullRomCurve3([[-0.7, 0.75, 0], [-0.82, 1.2, 0], [-0.6, 1.62, 0], [-0.46, 1.74, 0]].map((v) => new THREE.Vector3(...v)));
+      mesh(new THREE.TubeGeometry(mastil, 12, 0.045, 8), M.oscuro, Z.torso);
+      mesh(new THREE.SphereGeometry(0.07, 10, 8), M.luz, Z.torso, [-0.46, 1.74, 0]).userData.noOutline = true;
       const halo = group(Z.torso, [0, 1.75, 0]);
       mesh(new THREE.TorusGeometry(0.42, 0.03, 8, 40), M.luz, halo, null, [Math.PI / 2, 0, 0]).userData.noOutline = true;
       for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; mesh(new THREE.OctahedronGeometry(0.05), M.placaLisa, halo, [Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42]); }
       Z.halo = halo;
     },
     anim(Z, accion, k, at, t) {
-      Z.halo.rotation.y = t * 1.2; Z.halo.position.y = 1.75 + Math.sin(t * 2) * 0.05;
+      Z.halo.rotation.y = t * 1.2; Z.halo.position.y = 1.75 + Math.sin(t * 2) * 0.015;
+      if (accion === 'summon') Z.hombroF.rotation.z *= 0.45; // el cañón no tapa la cara del piloto
       const latido = 1 + Math.abs(Math.sin(t * 3)) * 0.18;
       Z.ch.nucleo.scale.setScalar(latido); Z.ch.anillo.rotation.z = t * 2;
       Z.armaF.bob.forEach((b, i) => b.scale.setScalar(1 + Math.sin(t * 8 - i) * 0.08));
@@ -166,7 +177,7 @@ export function omega() {
 // Arpón con soga en un brazo, ancla enorme en el otro, salvavidas y periscopio. Piloto: capitán zombi.
 export function kraken() {
   return zombot({
-    mundo: 6, locomocion: 'tentaculos', oxido: 10,
+    mundo: 6, locomocion: 'tentaculos', oxido: 10, carga: 0.5,
     colores: { base: 0xb88a42, oscuro: 0x2c3e48, acento: 0x3f7f8a, luz: 0x60e8ff, tentaculo: 0x8a4aa0, ventosa: 0xf2b8c8, uniforme: 0x1e2a48, rim: 0xd0f4ff, vidrio: 0xc8f0ff },
     chasis(torso, M) {
       const perfil = [[0, -0.15], [0.62, -0.15], [0.72, 0.0], [0.78, 0.4], [0.74, 0.8], [0.6, 1.0], [0, 1.02]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -207,7 +218,16 @@ export function kraken() {
       for (const s of [-1, 1]) mesh(new THREE.ConeGeometry(0.025, 0.12, 6), M.metal, arpon, [0.45, s * 0.05, 0], [0, 0, Math.PI / 2 + s * 0.6]);
       mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 16), toon(0xd8c090), arma, [-0.05, -0.2, 0], [0, Math.PI / 2, 0]); // soga
       const muzzle = new THREE.Object3D(); muzzle.position.x = 0.7; arpon.add(muzzle);
-      return { muzzle, disparo(k) { arpon.position.x = 0.5 + (k > 0.35 ? Math.min(1, (k - 0.35) * 5) * 0.7 * (1 - Math.max(0, (k - 0.7) * 3.3)) : 0); } };
+      // fogonazo de aire comprimido en la boca del lanzador
+      const soplo = mesh(new THREE.SphereGeometry(0.14, 10, 8), glow(0xd8f8ff, 2, { transparent: true, opacity: 0.8, additive: true, depthWrite: false }), arma, [0.88, 0.03, 0], null, [1.4, 1, 1]);
+      soplo.userData.noOutline = true; soplo.visible = false;
+      return { muzzle, arma, disparo(k) {
+        arpon.position.x = 0.5 + (k > 0.35 ? Math.min(1, (k - 0.35) * 5) * 0.7 * (1 - Math.max(0, (k - 0.7) * 3.3)) : 0);
+        // retroceso: el lanzador patea hacia atrás y arriba al soltar el arpón y vuelve despacio
+        const r = k > 0.35 ? Math.exp(-(k - 0.35) * 9) * Math.min(1, (k - 0.35) * 25) : 0;
+        arma.position.x = 0.35 - r * 0.22; arma.rotation.z = r * 0.35;
+        soplo.visible = k > 0.35 && k < 0.5; soplo.scale.setScalar(1 + (k - 0.35) * 6);
+      } };
     },
     brazoAtras(h, M) { // ancla
       mesh(new THREE.SphereGeometry(0.24, 16, 12), M.acento, h);
@@ -225,6 +245,12 @@ export function kraken() {
       const t = Z.torso;
       const sv = mesh(new THREE.TorusGeometry(0.22, 0.07, 10, 24), toon(0xffffff, { map: stripeTexture('#e8382a', '#f4f0e8', 'zb_salvavidas') }), t, [-0.55, 0.45, -0.55], [0, 0.8, 0]);
       sv.userData.outlineThickness = 0.012;
+      const placa = paintedTexture('zb_kraken', 256, (g, S) => {
+        g.fillStyle = '#c89a48'; g.fillRect(0, 0, S, S * 0.4); g.strokeStyle = '#6a4a1a'; g.lineWidth = S * 0.03; g.strokeRect(S * 0.03, S * 0.03, S * 0.94, S * 0.34);
+        g.fillStyle = '#3a2410'; g.font = `bold ${S * 0.16}px serif`; g.textAlign = 'center'; g.fillText('S.S. KRAKEN', S / 2, S * 0.26);
+      });
+      placa.repeat.set(1, 0.4); placa.offset.set(0, 0.6);
+      const pl = mesh(new THREE.PlaneGeometry(0.5, 0.2), toon(0xffffff, { map: placa, rimStrength: 0 }), t, [-0.25, 0.82, -0.72], [0, Math.PI + 0.32, 0]); pl.userData.noOutline = true;
       const peri = group(t, [-0.35, 1.0, 0.3]);
       mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.7, 10), M.oscuro, peri, [0, 0.35, 0]);
       mesh(roundedBox(0.22, 0.12, 0.12, 0.04, 1), M.oscuro, peri, [0.06, 0.72, 0]);

@@ -27,13 +27,13 @@ export const SOLDADOS = {
     tipo: 'tirador', nombre: 'Soldado Gatillo', rol: 'Tirador',
     desc: 'Un disparo cada vez. Su casco le queda grande, su valor también.',
     coste: 100, recarga: 7.5, vida: 300,
-    disparo: { tipo: 'bala', intervalo: 1.4, danio: 20, rafaga: 1 },
+    disparo: { tipo: 'bala', intervalo: 1.4, danio: 25, rafaga: 1 },
   },
   doble_gatillo: {
     tipo: 'tirador', nombre: 'Doble Gatillo', rol: 'Pistolero doble',
     desc: 'Una pistola en cada mano y ninguna duda en la cabeza. Dos balas por disparo.',
     coste: 200, recarga: 7.5, vida: 300,
-    disparo: { tipo: 'bala', intervalo: 1.4, danio: 20, rafaga: 2, separacion: 0.16 },
+    disparo: { tipo: 'bala', intervalo: 1.4, danio: 25, rafaga: 2, separacion: 0.16 },
   },
   ametrallador: {
     tipo: 'tirador', nombre: 'Sargento Ráfaga', rol: 'Ametrallador',
@@ -45,25 +45,25 @@ export const SOLDADOS = {
     tipo: 'tirador', nombre: 'Bumeranero', rol: 'Lanzador de bumerán',
     desc: 'Su bumerán atraviesa hasta 3 zombis y vuelve golpeándolos otra vez. Siempre lo atrapa... casi.',
     coste: 175, recarga: 7.5, vida: 300,
-    disparo: { tipo: 'bumeran', intervalo: 2.0, danio: 20, objetivos: 3, rafaga: 1 },
+    disparo: { tipo: 'bumeran', intervalo: 2.0, danio: 24, objetivos: 3, rafaga: 1 },
   },
   mortero: {
     tipo: 'lanzador', nombre: 'Coronel Parábola', rol: 'Artillero',
     desc: 'Lanza obuses por encima de todo. Aprendió balística antes que a caminar.',
     coste: 100, recarga: 7.5, vida: 300,
-    disparo: { tipo: 'obus', intervalo: 2.9, danio: 40, rafaga: 1 },
+    disparo: { tipo: 'obus', intervalo: 2.9, danio: 50, rafaga: 1 },
   },
   pegamento: {
     tipo: 'lanzador', nombre: 'Lanzador de Pegamento', rol: 'Artillero pegajoso',
     desc: 'Lanza metralla y, de vez en cuando, un pegote que deja al zombi pegado al suelo.',
     coste: 100, recarga: 7.5, vida: 300,
-    disparo: { tipo: 'obus', variante: 'pegote', intervalo: 2.9, danio: 20, danioPegote: 40, probPegote: 0.25, aturde: 4, rafaga: 1 },
+    disparo: { tipo: 'obus', variante: 'pegote', intervalo: 2.9, danio: 25, danioPegote: 50, probPegote: 0.25, aturde: 4, rafaga: 1 },
   },
   bazuca: {
     tipo: 'tirador', nombre: 'Cabo Escarcha', rol: 'Criogénico',
     desc: 'Su cohete estalla en hielo: daña y ralentiza a los zombis cercanos.',
     coste: 175, recarga: 7.5, vida: 300,
-    disparo: { tipo: 'cohete_hielo', intervalo: 1.4, danio: 20, salpicadura: 8, radio: 0.75, ralentizar: 10, rafaga: 1 },
+    disparo: { tipo: 'cohete_hielo', intervalo: 1.4, danio: 24, salpicadura: 10, radio: 0.75, ralentizar: 10, rafaga: 1 },
   },
   granada_hielo: {
     tipo: 'trampa_hielo', nombre: 'Granada Polar', rol: 'Trampa de hielo',
@@ -568,7 +568,7 @@ export const ZOMBIS = {
     desc: 'Proyecta burbujas de energía que protegen a los zombis cercanos.' },
   dron:       { tipo: 'dron', nombre: 'Zombi Dron', vida: 200, armadura: 0, armaduraTipo: null, velocidad: 0.4, mordisco: 0,
     desc: 'Un dron volador que se posa sobre un soldado y lo electrocuta. Sólo lo alcanzan los antiaéreos.' },
-  jetpack:    { tipo: 'jetpack', nombre: 'Zombi Jetpack', vida: 270, armadura: 0, armaduraTipo: null, velocidad: 0.65, mordisco: 0,
+  jetpack:    { tipo: 'jetpack', nombre: 'Zombi Jetpack', vida: 270, armadura: 0, armaduraTipo: null, velocidad: 0.45, mordisco: 0,
     desc: 'Vuela bajo y rapidísimo por encima de tus soldados.' },
   mecha:      { tipo: 'mecha', nombre: 'Zombi Mecha Granadero', vida: 270, armadura: 1400, armaduraTipo: 'metal', velocidad: 0.3, mordisco: 100,
     desc: 'Empuja a tus soldados hacia atrás antes de morderlos.' },
@@ -643,7 +643,7 @@ export const MUNDOS = [
       { pool: ['recluta', 'casco', 'periodico'], oleadas: 10, banderas: 2, dificultad: 1.05, recompensa: 'boxeador' },
       { pool: ['recluta', 'casco', 'saltador', 'periodico'], oleadas: 10, banderas: 2, dificultad: 1.1, recompensa: 'abrojos' },
       { pool: ['recluta', 'casco', 'escudo'], oleadas: 11, banderas: 2, dificultad: 1.15, recompensa: 'aplastador' },
-      { pool: ['recluta', 'casco', 'globo'], oleadas: 11, banderas: 2, dificultad: 1.2, recompensa: 'francotirador' },
+      { pool: ['recluta', 'casco', 'escudo', 'periodico'], oleadas: 11, banderas: 2, dificultad: 1.2, recompensa: 'francotirador' },
       { pool: ['recluta', 'diablillo', 'periodico', 'globo'], oleadas: 12, banderas: 2, dificultad: 1.25, recompensa: 'ventilador' },
       { pool: ['recluta', 'casco', 'sargento', 'escudo'], oleadas: 12, banderas: 2, dificultad: 1.3, recompensa: 'bombardeo' },
       { pool: ['recluta', 'casco', 'blindado', 'granadero', 'saltador'], oleadas: 13, banderas: 3, dificultad: 1.4, recompensa: 'granada_hielo' },
@@ -765,6 +765,12 @@ export const MUNDOS = [
   },
 ];
 
+// Ritmo de las oleadas. curva > 1 = las primeras oleadas son más suaves (la última queda igual).
+// primeraOleada / intervaloMin: segundos para armarse antes de la 1.ª oleada y mínimo entre oleadas (desde el Día 2).
+// porMundo: cada mundo después del 1 baja un 2 % la dificultad base (Mundo 9 = ×0.84); jefe: los niveles con Zombot
+// llevan menos zombis porque el jefe ya invoca los suyos.
+export const RAMPA = { curva: 1.3, primeraOleada: 25, intervaloMin: 18, porMundo: 0.02, jefe: 0.9 };
+
 function rng(seed) { let s = seed * 2654435761 % 4294967296; return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296); }
 
 /** Construye la definición jugable de un nivel (oleadas generadas). */
@@ -772,13 +778,15 @@ export function construirNivel(mundoId, idx) {
   const mundo = MUNDOS.find((m) => m.id === mundoId);
   const d = mundo.niveles[idx];
   const rnd = rng(mundoId * 100 + idx + 7);
+  const jefe = idx === mundo.niveles.length - 1;
+  const dificultad = d.dificultad * (1 - RAMPA.porMundo * (mundoId - 1)) * (jefe ? RAMPA.jefe : 1);
   const oleadas = [];
   const posBandera = new Set();
   for (let b = 1; b <= d.banderas; b++) posBandera.add(Math.round((d.oleadas * b) / d.banderas) - 1);
   for (let i = 0; i < d.oleadas; i++) {
     const k = i / Math.max(1, d.oleadas - 1);
     const masiva = posBandera.has(i);
-    let presupuesto = Math.max(1, Math.round((1 + k * 4.5) * d.dificultad * (masiva ? 2.2 : 1)));
+    let presupuesto = Math.max(1, Math.round((1 + Math.pow(k, RAMPA.curva) * 4.5) * dificultad * (masiva ? 2.2 : 1)));
     const lista = masiva ? ['abanderado'] : [];
     const tormenta = !!mundo.tormentas && !masiva && i > 1 && rnd() < 0.3;
     // los zombis caros aparecen sólo pasada la primera parte del nivel
@@ -808,12 +816,12 @@ export function construirNivel(mundoId, idx) {
     }
   }
   return {
-    viento: !!mundo.viento, musica: !!mundo.musica, jefe: idx === mundo.niveles.length - 1,
+    viento: !!mundo.viento, musica: !!mundo.musica, jefe,
     marea: mundo.marea ? { min: d.mareaMin || 5, max: 7.5, periodo: 60 } : null,
     energia, tumbas, ambiente: mundo.ambiente || 'dia', sinCielo: !!mundo.sinCielo, racionesIniciales: mundo.raciones,
     id: `${mundoId}-${idx + 1}`, mundo: mundoId, idx, nombre: `${mundo.nombre} — Día ${idx + 1}`,
     espacios: mundo.espacios, recompensa: d.recompensa,
-    primeraOleada: idx === 0 ? 26 : 20, intervalo: idx === 0 ? 26 : Math.max(16, 24 - idx),
+    primeraOleada: idx === 0 ? 26 : RAMPA.primeraOleada, intervalo: idx === 0 ? 26 : Math.max(RAMPA.intervaloMin, 25 - idx),
     oleadas, pool: d.pool,
   };
 }

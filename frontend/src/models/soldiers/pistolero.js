@@ -153,9 +153,15 @@ export function build() {
     const lf = mesh(helmetIn, new THREE.ConeGeometry(0.018, 0.1, 5), mLeaf, [x, 0.12, z], [a * 0.4, 0, 0.5 + a * 0.3], [1, 1, 0.35]);
     lf.userData.outlineThickness = 0.005;
   }
-  // Carta de la suerte metida en la banda
+  // Carta de la suerte con un trébol de cuatro hojas, metida en la banda del casco
   const card = mesh(helmetIn, roundedBox(0.075, 0.1, 0.008, 0.01, 1), toon(0xfff6e8), [0.06, 0.1, 0.22], [0, 0.2, 0.25]);
-  mesh(card, sph(0.016, 8, 6), toon(0xe0303a, { rimStrength: 0 }), [0, 0, 0.006], [0, 0, 0], [1, 1, 0.3]).userData.noOutline = true;
+  const clover = grp(card, [0, 0.004, 0.006]); clover.scale.setScalar(0.85);
+  const mClover = toon(0x46a82a, { rimStrength: 0 });
+  mesh(clover, cyl(0.004, 0.004, 0.04, 6), toon(0x3f8a22), [0.004, -0.03, 0], [0, 0, -0.2]).userData.noOutline = true;
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    mesh(clover, sph(0.021, 10, 8), mClover, [Math.cos(a) * 0.02, Math.sin(a) * 0.02, 0], [0, 0, a], [1.2, 0.95, 0.3]).userData.noOutline = true;
+  }
   // Barboquejo suelto con hebillas
   mesh(helmetIn, tube([[-0.03, -0.02, 0.22], [0.04, -0.2, 0.17], [0.12, -0.37, 0], [0.04, -0.2, -0.17], [-0.03, -0.02, -0.22]], 0.008, 28, 5), mStrap);
   mesh(helmetIn, roundedBox(0.02, 0.022, 0.008, 0.004, 1), mBrass, [0.045, -0.2, 0.172], [0, -0.5, 0.6]).userData.noOutline = true;

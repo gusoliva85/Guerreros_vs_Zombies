@@ -5,5 +5,33 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
-<style>html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}</style>
-</head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>
+<style>html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#arranque{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:16px;box-sizing:border-box;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 14px,transparent 14px 28px),radial-gradient(ellipse at 50% 42%,#56632a 0%,#3a4419 45%,#12160a 100%);
+  font-family:'Lilita One','Arial Black',Impact,system-ui,sans-serif;color:#fff;transition:opacity .7s ease,transform .7s ease;text-align:center}
+#arranque.oculta{opacity:0;transform:scale(1.04);pointer-events:none}
+#arranque .t{line-height:.86;transform:rotate(-4deg);filter:drop-shadow(0 8px 0 rgba(0,0,0,.25));animation:arr-flota 3s ease-in-out infinite}
+#arranque .t b{display:block;font-weight:400;font-size:min(11vw,17vh,120px);-webkit-text-stroke:.09em #1a1220;paint-order:stroke fill;text-shadow:0 .08em 0 #1a1220}
+#arranque .t .a{color:#b9e65a}#arranque .t .z{color:#9fe3c0}
+#arranque .t i{display:inline-block;font-style:normal;font-size:min(5vw,8vh,56px);width:1.7em;height:1.7em;line-height:1.62em;margin:.06em 0;background:#e8452c;border:.09em solid #1a1220;border-radius:50%;transform:rotate(8deg);-webkit-text-stroke:.06em #1a1220;paint-order:stroke fill;box-shadow:0 .1em 0 #1a1220}
+#arranque .b{width:min(440px,72vw);height:26px;border:4px solid #1a1220;border-radius:14px;background:#1a1a10;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.4);margin-top:1vh}
+#arranque .b div{height:100%;width:3%;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.18) 0 10px,transparent 10px 20px),linear-gradient(180deg,#ffe27a,#f39a12 60%,#d26f00);box-shadow:inset 0 3px 0 rgba(255,255,255,.45);border-radius:0 8px 8px 0;transition:width .35s ease;animation:arr-rayas .8s linear infinite;background-size:28px 28px,100% 100%}
+#arranque .e{font-size:min(22px,4.6vh);color:#f5e7bb;-webkit-text-stroke:.1em #1a1220;paint-order:stroke fill;letter-spacing:.04em}
+#arranque .tip{max-width:min(620px,86vw);min-height:2.8em;font:800 min(17px,4vh)/1.35 Nunito,system-ui,sans-serif;color:rgba(245,231,187,.92);text-shadow:0 2px 2px #000;transition:opacity .35s}
+#arranque .tip span{color:#ffd34d}
+@keyframes arr-flota{50%{transform:rotate(-3deg) translateY(-8px)}}
+@keyframes arr-rayas{to{background-position:28px 0,0 0}}
+@media (prefers-reduced-motion:reduce){#arranque .t,#arranque .b div{animation:none}}
+</style>
+</head><body><div id="arranque" role="status" aria-live="polite"><div class="t"><b class="a">GUERREROS</b><i>vs</i><b class="z">ZOMBIS</b></div>
+<div class="b"><div></div></div><div class="e">Preparando la trinchera...</div><div class="tip"></div></div>
+<script>(function(){
+var T=['Los zombis no saben nadar. Tampoco caminar bien, pero insisten.','Un Cocinero feliz es un ejército con raciones. Cuidalo como a la abuela.','Los sacos de arena no disparan, pero aguantan mordiscos como campeones.','Si un zombi llega a la izquierda, se come las raciones. Y las del postre también.','El casco del zombi no es de moda: es de lata. Insistí con los disparos.','Plantá cocineros temprano: el hambre no espera y los zombis tampoco.','Consejo del Sargento: agacharse no sirve. Disparar, sí.','Al final de cada mundo hay un jefe enorme. Llevá pañuelos.'];
+var el=document.getElementById('arranque'),bar=el.querySelector('.b div'),et=el.querySelector('.e'),tip=el.querySelector('.tip'),k=0.03,i=Math.floor(Math.random()*T.length),real=false;
+function poner(){tip.innerHTML='<span>Tip:</span> '+T[i%T.length];}poner();
+var rot=setInterval(function(){tip.style.opacity=0;setTimeout(function(){i++;poner();tip.style.opacity=1;},350);},3800);
+var lento=setInterval(function(){if(!real&&k<0.2){k+=(0.22-k)*0.08;bar.style.width=(k*100)+'%';}},200);
+window.__carga=function(v,txt){real=true;if(v>k){k=v;bar.style.width=(k*100)+'%';}if(txt)et.textContent=txt;};
+window.__cargaFin=function(){k=1;bar.style.width='100%';clearInterval(lento);setTimeout(function(){el.classList.add('oculta');setTimeout(function(){clearInterval(rot);el.remove();},750);},250);};
+})();</script>
+<div id="app"></div><script type="module" src="/src/main.js"></script></body></html>

@@ -38,10 +38,30 @@ const forzada = typeof location !== 'undefined' && (location.search.match(/[?&]c
 const PC = { pixelRatioCap: 2, shadowSize: 2048, samples: 4, detalle: 0.6, sombrasPj: true, sombraCada: 0, sombras: true, texturas: 1, densidad: 1 };
 const CEL = { pixelRatioCap: 1, shadowSize: 0, samples: 0, detalle: 0.45, sombrasPj: false, sombraCada: 0, sombras: false, texturas: 0.5, densidad: 1, ligero: true };
 const CEL_MIN = { ...CEL, detalle: 0.35, densidad: 0.45, contornosChicos: false, minimo: true };
-export const CALIDAD = forzada === 'alta' ? PC
-  : forzada === 'minima' ? CEL_MIN
-  : forzada === 'celular' ? CEL
-  : MOVIL ? (GPU_EST.caidas > 0 || GPU_EST.fija ? CEL_MIN : CEL) : PC;
+// Calidad elegida en Opciones (localStorage 'gvz-calidad': alta | celular | minima; sin valor = automática).
+// Prioridad: ?calidad= de la dirección > elegida en Opciones > detección automática.
+// Si se eligió a mano y la GPU se cayó, igual se baja a la mínima por seguridad (CALIDAD_DEGRADADA avisa al jugador).
+const LS_CAL = 'gvz-calidad';
+const TIERS = { alta: PC, celular: CEL, minima: CEL_MIN };
+function leerElegida() { try { const v = localStorage.getItem(LS_CAL); return TIERS[v] ? v : 'auto'; } catch { return 'auto'; } }
+/** 'auto' | 'alta' | 'celular' | 'minima' (lo guardado en Opciones). */
+export const CALIDAD_ELEGIDA = leerElegida();
+/** Calidad pedida por la dirección (?calidad=), o null. */
+export const CALIDAD_FORZADA = TIERS[forzada] ? forzada : null;
+const automatica = MOVIL ? (GPU_EST.caidas > 0 || GPU_EST.fija ? 'minima' : 'celular') : 'alta';
+const porCaida = CALIDAD_ELEGIDA !== 'auto' && CALIDAD_ELEGIDA !== 'minima' && (GPU_EST.caidas > 0 || GPU_EST.fija);
+/** true si se eligió una calidad a mano pero, tras una caída de la GPU, se bajó a la mínima. */
+export const CALIDAD_DEGRADADA = !CALIDAD_FORZADA && porCaida;
+/** Nombre de la calidad en uso: 'alta' | 'celular' | 'minima'. */
+export const CALIDAD_NOMBRE = CALIDAD_FORZADA || (CALIDAD_ELEGIDA === 'auto' ? automatica : porCaida ? 'minima' : CALIDAD_ELEGIDA);
+export const CALIDAD = TIERS[CALIDAD_NOMBRE];
+/** Guarda la calidad elegida (se aplica al recargar). Elegir a mano le da otra oportunidad a la GPU. */
+export function elegirCalidad(v) {
+  try {
+    if (v === 'auto' || !TIERS[v]) localStorage.removeItem(LS_CAL); else localStorage.setItem(LS_CAL, v);
+    if (v !== 'auto' && v !== 'minima') guardarGpu({ caidas: 0, reintento: false, fija: false });
+  } catch { /* nada */ }
+}
 
 // La interfaz está diseñada a 1280×760; en pantallas más chicas se escala entera (CSS zoom).
 const BASE_W = 1280, BASE_H = 760;

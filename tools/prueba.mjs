@@ -12,6 +12,9 @@ await page.waitForFunction(() => window.__ready === true, null, { timeout: 90000
 await page.waitForTimeout(1500);
 await page.screenshot({ path: `${out}/juego_menu.png` });
 await page.click('#jugar');
+// #jugar abre el mapa de campaña: se arranca el Día 4 del Mundo 1 con intro (sin tutorial: ese es el Día 1)
+await page.waitForTimeout(600);
+await page.evaluate(() => { window.__gvz.jugar(1, 3, ['cocinero', 'pistolero', 'ametrallador', 'mortero', 'bazuca', 'sacos', 'dinamitero', 'mina'], true); });
 await page.waitForTimeout(2600);
 await page.screenshot({ path: `${out}/juego_intro.png` });
 await page.waitForFunction(() => window.__gvz.game && window.__gvz.game.state === 'playing', null, { timeout: 30000 });

@@ -31,11 +31,32 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 **VFX AAA:** ✅ terminado (partículas instanciadas, humo cel-shaded, explosiones, hielo, marcas en el suelo).
 **Jefes Zombot:** ✅ jugables (uno por mundo, en el nivel 10). ✅ Arte final: un mecha distinto por mundo, revisado por 2 revisores independientes + juez (ronda 1 aplicada; falta la verificación de la ronda 2).
 **PWA (19/12):** ✅ instalable en Android/iPhone (manifiesto, service worker con modo sin conexión, íconos con la cara del Zombi Recluta, `tools/icono.mjs`).
-**Pendiente (19/12):**
-- Zombots ronda 2: verificación del juez con capturas en reposo (`node tools/jefes.mjs <carpeta> 1,2,..,9 game` y a 844×390) y deseables (capa/lápida del Sepulturero, tentáculos tipo tubo, toberas del Omega, calcomanías).
-- Ícono final según el juez: cara del recluta sobre fondo naranja atardecer (#ffd36b→#f08a24→#a3401a→#4a1a0c), cabeza 62 %, contorno 12 px, maskable con zona 0.61, monocromo de bordes duros con calados, sin mancha en la nariz ni antena.
-- Revisar dos modelos del juego que marcaron los revisores: el Ametrallador se parece demasiado a Rambo (vincha roja, puro, cartuchera cruzada) y el casco del Pistolero lleva un parche tipo bandera de Japón.
-- Pulido: opciones de gráficos/audio, balance, tutorial, pantalla de carga.
+**Hecho (19/12):**
+- [x] Zombots ronda 2 (juez): carita del piloto legible, carga de disparo en todos, tentáculos tipo tubo, toberas y anclajes del Omega, capa y lápida del Sepulturero, Glaciar tipo yeti con cuello de piel y carga de escarcha, retroceso del arpón del Kraken, Rockstar sobre road case con ruedas, Demoledor con brazo de excavadora.
+- [x] Ícono PWA final (juez): cara del recluta sobre atardecer naranja, maskable y monocromo para Android.
+- [x] Ametrallador rediseñado ("Sgto. Ráfaga": gorro de lana, antiparras, bigotazo, caja de munición) y trébol en el casco del Pistolero; retratos regenerados.
+- [x] Opciones (calidad gráfica guardada, música/efectos/silencio, ver tutorial), tutorial con humor en el Día 1, pantalla de carga con consejos.
+- [x] Balance (bots `tools/bot_balance.mjs` y `tools/bot_duelo.mjs`): tiradores +20-25 % de daño, primera oleada a los 25 s, rampa más suave, mundos avanzados ×(1−0.02·(mundo−1)), jefes ×0.9, 2-5 sin globo, jetpack más lento. El 1-9 pasó de perderse a ganarse.
+- [x] Bugs: el Mundo 7 tiraba error de tinte (materiales clonados), y el mini-tanque no arrancaba contra el jetpack.
+
+**Pendiente:**
+- El bot no les gana a los jefes Zombot (vida 6000+1500·mundo en game.js): probar con jugador real y ajustar.
+- 9-9: las groupies llegan muy temprano; si se confirma difícil, bajar su velocidad a ~0.38.
+- Con el mini-tanque ya arreglado, se puede subir el jetpack a ~0.55.
+- Detalles finos de jefes: el ala del Dragón y el brazo del Demoledor rozan el borde derecho; el Acorazado oliva se confunde un poco con el pasto.
+- **Selector de dificultad (a analizar con el usuario):** hoy el juego se siente "normal/difícil" y en los niveles avanzados no es apto para cualquiera. Propuesta: Fácil / Normal / Difícil como multiplicadores sobre la base (vida y velocidad de zombis, tiempo antes de la 1.ª oleada, raciones iniciales y por cocinero, densidad de oleadas), elegible en Opciones y al empezar, guardada con el progreso. Normal = base más amable; Difícil ≈ lo actual.
+  - Tabla propuesta (multiplicadores sobre Normal):
+    | Perilla | Fácil | Normal | Difícil |
+    |---|---|---|---|
+    | Vida zombis | ×0.75 | ×1 | ×1.2 |
+    | Velocidad zombis | ×0.9 | ×1 | ×1.1 |
+    | Tiempo antes de la 1.ª oleada | +15 s | base | −5 s |
+    | Raciones iniciales | +25 % | base | **+25 %** |
+    | Ritmo de raciones (cocineros y paracaídas) | ×1.1 | ×1 | **×1.1** |
+    | Zombis por oleada | ×0.8 | ×1 | ×1.2 |
+  - **Decisión del usuario:** en Difícil NO se recortan las raciones. El reto tiene que venir de los zombis, no de dejar al jugador sin recursos: si no, se siente injusto. Por eso Difícil también da +25 % de raciones iniciales y ×1.1 de ritmo, para que se pueda armar el ejército.
+  - Extra opcional: en Fácil, tras dos derrotas seguidas en un nivel, ofrecer "¿bajamos un cambio?" con humor, sin obligar.
+  - Preguntas abiertas para definir con el usuario: ¿se puede cambiar a mitad de campaña o se fija al empezar? ¿Recompensa por Difícil (medalla/estrella distinta)? ¿Los jefes Zombot se ablandan en Fácil o mantienen su dificultad?
 
 ---
 

@@ -129,7 +129,7 @@ export class HUD {
     for (const id of ids) {
       const d = SOLDADOS[id];
       const c = document.createElement('div');
-      c.className = 'tarjeta';
+      c.className = 'tarjeta'; c.dataset.id = id;
       c.innerHTML = `<div class="retrato" style="background-image:url(${this.thumbs[id]})"></div><div class="coste">${d.coste}</div><div class="recarga"></div>`;
       c.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onSelect(id); });
       this._tip(c, id);
@@ -209,25 +209,77 @@ export class HUD {
   }
   closeScreen(id) { const s = this.root.querySelector('#' + id); if (s) { s.classList.add('oculta'); setTimeout(() => s.remove(), 500); } }
 
-  showMenu(onPlay) {
+  showMenu(onPlay, onOpciones) {
     const s = this._screen('menu', `
       <div class="logo cartoon"><span class="l1">GUERREROS</span><br><span class="vs">vs</span><br><span class="l2">ZOMBIS</span><span class="sub">DEFENDÉ LA TRINCHERA</span></div>
       <button class="btn-grande" id="jugar">¡A LA BATALLA!</button>
+      ${onOpciones ? '<button class="btn-grande sec" id="opciones">⚙ Opciones</button>' : ''}
       <div class="creditos">Clic en las tarjetas para elegir soldado · Clic en las raciones para recogerlas · Esc para pausa</div>`, '');
     s.querySelector('#jugar').addEventListener('click', () => { this.closeScreen('menu'); onPlay(); });
+    if (onOpciones) s.querySelector('#opciones').addEventListener('click', () => { this.onSfx && this.onSfx('boton'); onOpciones(); });
   }
 
-  showPause({ onResume, onRestart, onMenu, volumes, onVolume }) {
+  showPause({ onResume, onRestart, onMenu, onOpciones }) {
     const s = this._screen('pausa', `<div class="panel"><h2 class="cartoon">PAUSA</h2><p>Los zombis esperan... masticando aire.</p>
-      <label>Música <input type="range" min="0" max="1" step="0.05" value="${volumes.music}" id="vm"></label>
-      <label>Efectos <input type="range" min="0" max="1" step="0.05" value="${volumes.sfx}" id="vs"></label>
       <div><button class="btn-grande" id="seguir">SEGUIR</button></div>
-      <button class="btn-grande sec" id="reiniciar">Reiniciar</button><button class="btn-grande sec" id="salir">Menú</button></div>`);
-    const vol = () => onVolume({ music: +s.querySelector('#vm').value, sfx: +s.querySelector('#vs').value });
-    s.querySelector('#vm').addEventListener('input', vol); s.querySelector('#vs').addEventListener('input', vol);
+      <button class="btn-grande sec" id="reiniciar">Reiniciar</button><button class="btn-grande sec" id="opc">⚙ Opciones</button><button class="btn-grande sec" id="salir">Menú</button></div>`);
     s.querySelector('#seguir').addEventListener('click', onResume);
     s.querySelector('#reiniciar').addEventListener('click', onRestart);
+    s.querySelector('#opc').addEventListener('click', () => { this.onSfx && this.onSfx('boton'); onOpciones(); });
     s.querySelector('#salir').addEventListener('click', onMenu);
+  }
+
+  /**
+   * Opciones: calidad gráfica (se aplica al recargar), volumen de música/efectos y silencio (en vivo), tutorial.
+   * calidad: { elegida, actual, forzada, degradada }  audio: { music, sfx, mute }
+   */
+  showOpciones({ calidad, audio, onCalidad, onAudio, onTutorial, enPartida = false, onBack }) {
+    if (this.root.querySelector('#opciones-p')) return;
+    const NOMBRES = { auto: 'Auto', alta: 'Alta (PC)', celular: 'Celular', minima: 'Mínima' };
+    const inicial = calidad.elegida, alArrancar = calidad.arranque ?? calidad.elegida;
+    const nota = () => {
+      if (calidad.forzada) return `Forzado por el enlace: <b>${NOMBRES[calidad.forzada]}</b>.`;
+      if (calidad.degradada) return `⚠ Tu equipo se trabó: ahora corre en <b>Mínima</b> por seguridad.`;
+      return `Ahora: <b>${NOMBRES[calidad.actual]}</b>${alArrancar === 'auto' ? ' (automática)' : ''}`;
+    };
+    const s = this._screen('opciones-p', `<div class="panel opciones"><h2 class="cartoon">OPCIONES</h2>
+      <div class="op-cols">
+        <div class="op-sec"><h3>Gráficos</h3>
+          <div class="op-seg" role="radiogroup">${Object.keys(NOMBRES).map((k) => `<button data-v="${k}" role="radio" class="${k === inicial ? 'on' : ''}">${NOMBRES[k]}</button>`).join('')}</div>
+          <div class="op-nota">${nota()}</div>
+          <div class="op-reinicio" ${inicial === alArrancar ? 'hidden' : ''}><span>Se aplica al reiniciar.${enPartida ? '<br><small>(perdés esta partida)</small>' : ''}</span><button class="btn-chico" id="recargar">↻ Reiniciar ahora</button></div>
+          <h3 class="op-h-tuto">Tutorial</h3><button class="btn-chico" id="tuto">🎖 Ver el tutorial</button>
+        </div>
+        <div class="op-sec"><h3>Sonido</h3>
+          <label>Música <input type="range" min="0" max="1" step="0.05" value="${audio.music}" id="op-vm"><span class="op-val" id="op-vm-v"></span></label>
+          <label>Efectos <input type="range" min="0" max="1" step="0.05" value="${audio.sfx}" id="op-vs"><span class="op-val" id="op-vs-v"></span></label>
+          <label class="op-mute"><span>Silenciar todo</span><button class="op-switch ${audio.mute ? 'on' : ''}" id="op-mute" role="switch" aria-checked="${!!audio.mute}"><i></i></button></label>
+        </div>
+      </div>
+      <button class="btn-grande" id="op-listo">LISTO</button></div>`);
+    const $ = (q) => s.querySelector(q);
+    const pct = () => { $('#op-vm-v').textContent = Math.round($('#op-vm').value * 100) + '%'; $('#op-vs-v').textContent = Math.round($('#op-vs').value * 100) + '%'; };
+    const mute = () => $('#op-mute').classList.contains('on');
+    const enviar = () => { pct(); s.querySelector('.op-cols').classList.toggle('mudo', mute()); onAudio({ music: +$('#op-vm').value, sfx: +$('#op-vs').value, mute: mute() }); };
+    pct(); s.querySelector('.op-cols').classList.toggle('mudo', !!audio.mute);
+    $('#op-vm').addEventListener('input', enviar); $('#op-vs').addEventListener('input', enviar);
+    $('#op-mute').addEventListener('click', () => { const b = $('#op-mute'); b.classList.toggle('on'); b.setAttribute('aria-checked', mute()); enviar(); this.onSfx && this.onSfx('boton'); });
+    s.querySelectorAll('.op-seg button').forEach((b) => b.addEventListener('click', () => {
+      s.querySelectorAll('.op-seg button').forEach((x) => x.classList.toggle('on', x === b));
+      calidad.elegida = b.dataset.v; onCalidad(b.dataset.v);
+      $('.op-reinicio').hidden = b.dataset.v === alArrancar;
+      this.onSfx && this.onSfx('tarjeta');
+    }));
+    $('#recargar').addEventListener('click', () => location.reload());
+    $('#tuto').addEventListener('click', () => { this.closeScreen('opciones-p'); onTutorial(); });
+    $('#op-listo').addEventListener('click', () => { this.onSfx && this.onSfx('boton'); this.closeScreen('opciones-p'); onBack && onBack(); });
+  }
+
+  /** Aviso corto abajo al centro (no bloquea). */
+  aviso(html, dur = 5) {
+    const a = document.createElement('div'); a.className = 'aviso-chico'; a.innerHTML = html;
+    this.el('#banners').appendChild(a);
+    setTimeout(() => { a.classList.add('fuera'); setTimeout(() => a.remove(), 450); }, dur * 1000);
   }
 
   showEnd(win) {

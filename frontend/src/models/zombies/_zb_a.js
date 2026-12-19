@@ -10,7 +10,7 @@ import { paintedTexture } from '../../core/toon.js';
 // alambre de púas en el paragolpes, bandera zombi y el piloto con casco de plato de la Gran Guerra.
 export function acorazado() {
   return zombot({
-    mundo: 1, locomocion: 'orugas', oxido: 9, franjas: true,
+    mundo: 1, locomocion: 'orugas', oxido: 9, franjas: true, carga: 0.55,
     colores: { base: 0x6b7a3e, oscuro: 0x3c4426, acento: 0xc9a54a, luz: 0xff5a2a, uniforme: 0x6a6a48 },
     chasis(torso, M) {
       // casco en cuña (frente inclinado)
@@ -36,9 +36,11 @@ export function acorazado() {
       return { cabina: [0.05, 0.98, 0], hombroF: [0.25, 0.55, -0.95], hombroA: [0.1, 0.6, 0.95] };
     },
     sombrero(cabeza, M) { // casco de plato (Brodie)
-      mesh(new THREE.SphereGeometry(0.29, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.3), M.base, cabeza, [0, 0.07, 0], [0, 0, -0.12]);
-      mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.025, 28), M.base, cabeza, [0.01, 0.1, 0], [0, 0, -0.12]);
-      mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8), M.oscuro, cabeza, [0, 0.33, 0]);
+      // echado hacia atrás y de ala más corta: la cara se ve desde la cámara alta
+      const c = group(cabeza, [-0.05, 0.04, 0], [0, 0, 0.3]);
+      mesh(new THREE.SphereGeometry(0.29, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.3), M.base, c, [0, 0.07, 0]);
+      mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.025, 28), M.base, c, [0.01, 0.1, 0]);
+      mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8), M.oscuro, c, [0, 0.33, 0]);
     },
     armaFrente(h, M) { // obús
       rotula(h, M, 0.24);
@@ -95,21 +97,29 @@ export function acorazado() {
 
 // ================================================================ 2 · ZOMBOT DEMOLEDOR
 // Máquina de obra en dos piernas: cabina de excavadora amarilla con franjas de peligro, baliza giratoria,
-// martillo neumático en un brazo y bola de demolición con cadena en el otro; viga de acero y conos.
+// martillo neumático en un brazo y bola de demolición con cadena en el otro; pluma con cuchara a la espalda y conos.
 export function demoledor() {
   return zombot({
     mundo: 2, locomocion: 'piernas', franjas: true, oxido: 6,
-    pierna: { grosor: 1.1, pie: 'bota' },
+    pierna: { grosor: 1.1, pie: 'bota', flex: 0.4 }, // agachado como una máquina pesada
     colores: { base: 0xe0a92a, oscuro: 0x3a3632, acento: 0xd8d2c4, luz: 0xff8a20, uniforme: 0x4a5a78 },
     chasis(torso, M) {
-      mesh(roundedBox(1.62, 0.9, 1.8, 0.14, 3), M.placa, torso, [0, 0.36, 0]);
-      // contrapeso trasero con cuchara de excavadora colgada
+      // cuerpo de excavadora en cuña: el frente baja inclinado hacia la panza
+      const caja = roundedBox(1.62, 0.9, 1.8, 0.14, 3);
+      { const p = caja.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); if (x > 0.1 && y < 0.2) p.setX(i, x - (0.2 - y) * 0.45 * ((x - 0.1) / 0.71)); } caja.computeVertexNormals(); }
+      mesh(caja, M.placa, torso, [0, 0.36, 0]);
+      // jaula antivuelco sobre la cúpula (arco con franjas) y faros de obra
+      const jaula = group(torso, [0.0, 0.84, 0]);
+      const mArco = toon(0x2e2a26, { rim: 0xfff0c0, rimStrength: 0.45 });
+      mesh(new THREE.TorusGeometry(0.74, 0.05, 8, 22, Math.PI), mArco, jaula, [0, 0, 0], [0, Math.PI / 2, 0], [1, 1.28, 1]);
+      for (const z of [-0.74, 0.74]) mesh(roundedBox(0.16, 0.08, 0.16, 0.03, 1), M.oscuro, jaula, [0, 0.02, z]);
+      for (const z of [-0.36, 0.36]) {
+        const f = group(jaula, [0.05, 0.86, z]);
+        mesh(roundedBox(0.14, 0.12, 0.16, 0.03, 1), M.oscuro, f);
+        mesh(new THREE.PlaneGeometry(0.1, 0.08), glow(0xfff0b0, 2.2), f, [0.075, 0, 0], [0, Math.PI / 2, 0]).userData.noOutline = true;
+      }
+      // contrapeso trasero
       mesh(roundedBox(0.36, 0.7, 1.5, 0.12, 2), M.placaOsc, torso, [-0.92, 0.32, 0]);
-      const cuch = group(torso, [-1.18, 0.15, -0.2], [0, 0, 0.35]);
-      const cg = new THREE.CylinderGeometry(0.34, 0.34, 0.7, 16, 1, true, 0, Math.PI); 
-      const cm = mesh(cg, toon(0xc8901e, { side: THREE.DoubleSide, rim: 0xfff0c0, rimStrength: 0.4 }), cuch, null, [Math.PI / 2, 0, 0]);
-      cm.userData.outlineThickness = 0.012;
-      for (let i = 0; i < 5; i++) mesh(new THREE.ConeGeometry(0.04, 0.14, 6), M.metal, cuch, [-0.34, -0.06, -0.28 + i * 0.14], [0, 0, Math.PI / 2]);
       // pistones hidráulicos (lado cámara)
       for (const x of [-0.45, 0.35]) {
         const pi = group(torso, [x, -0.25, -0.95], [0, 0, x < 0 ? 0.35 : -0.35]);
@@ -129,11 +139,12 @@ export function demoledor() {
       return { cabina: [0.12, 0.84, 0], hombroF: [0.2, 0.5, -1.06], hombroA: [0.15, 0.5, 1.08] };
     },
     sombrero(cabeza, M) { // casco de obra con linterna
-      mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.1), toon(0xf2c230), cabeza, [0, 0.08, 0]);
-      mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.025, 24, 1, false, -0.4, 3.6), toon(0xf2c230), cabeza, [0.04, 0.1, 0]);
-      mesh(roundedBox(0.3, 0.03, 0.05, 0.01, 1), toon(0xe0b020), cabeza, [0, 0.3, 0]);
-      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12), M.oscuro, cabeza, [0.27, 0.2, 0], [0, 0, Math.PI / 2]);
-      mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.01, 12), glow(0xfff0b0, 2.5), cabeza, [0.3, 0.2, 0], [0, 0, Math.PI / 2]).userData.noOutline = true;
+      const c = group(cabeza, [-0.06, 0.05, 0], [0, 0, 0.32]); // echado hacia atrás: la cara se ve desde la cámara alta
+      mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.1), toon(0xf2c230), c, [0, 0.08, 0]);
+      mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.025, 24, 1, false, -0.4, 3.6), toon(0xf2c230), c, [0.03, 0.1, 0]);
+      mesh(roundedBox(0.3, 0.03, 0.05, 0.01, 1), toon(0xe0b020), c, [0, 0.3, 0]);
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12), M.oscuro, c, [0.27, 0.2, 0], [0, 0, Math.PI / 2]);
+      mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.01, 12), glow(0xfff0b0, 2.5), c, [0.3, 0.2, 0], [0, 0, Math.PI / 2]).userData.noOutline = true;
     },
     armaFrente(h, M) { // martillo neumático
       rotula(h, M, 0.28);
@@ -168,10 +179,23 @@ export function demoledor() {
       mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 14), glow(0xff9a20, 2.2, { transparent: true, opacity: 0.9 }), bal, [0, 0.09, 0]).userData.noOutline = true;
       const haz = mesh(new THREE.ConeGeometry(0.1, 0.5, 10, 1, true), glow(0xffb040, 1.4, { transparent: true, opacity: 0.25, additive: true, depthWrite: false }), bal, [0.25, 0.09, 0], [0, 0, Math.PI / 2]); haz.userData.noOutline = true;
       Z.baliza = bal;
-      // viga doble T en la espalda
-      const viga = group(t, [-0.72, 1.2, 0], [0.3, 0, 0.5]);
-      for (const y of [-0.12, 0.12]) mesh(new THREE.BoxGeometry(0.06, 0.04, 1.5), toon(0xb84a2a), viga, [0, y, 0]);
-      mesh(new THREE.BoxGeometry(0.03, 0.24, 1.5), toon(0xb84a2a), viga);
+      // pluma de excavadora: sube desde la espalda hacia atrás y cuelga la cuchara detrás de la máquina.
+      // Le da al Demoledor una silueta asimétrica de máquina de obra, distinta de los otros bípedos.
+      const mAm = toon(0xe0a92a, { rim: 0xfff0c0, rimStrength: 0.4 });
+      const pluma = group(t, [-0.75, 0.75, 0.35], [0, 0, 0.45]);
+      mesh(roundedBox(0.26, 1.35, 0.24, 0.07, 2), mAm, pluma, [0, 0.66, 0]);
+      mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 14), M.oscuro, pluma, null, [Math.PI / 2, 0, 0]);
+      mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.7, 10), M.metal, pluma, [0.18, 0.45, 0], [0, 0, -0.12]); // pistón
+      mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 10), M.oscuro, pluma, [0.2, 0.2, 0], [0, 0, -0.12]);
+      const brazo = group(pluma, [0, 1.32, 0], [0, 0, 2.1]);
+      mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.28, 14), M.oscuro, brazo, null, [Math.PI / 2, 0, 0]);
+      mesh(roundedBox(0.18, 0.85, 0.17, 0.06, 2), mAm, brazo, [0, 0.42, 0]);
+      const cuch = group(brazo, [0, 0.86, 0], [0, 0, -0.5]);
+      const cg = new THREE.CylinderGeometry(0.26, 0.26, 0.42, 14, 1, true, 0, Math.PI);
+      const cm = mesh(cg, toon(0xc8901e, { side: THREE.DoubleSide, rim: 0xfff0c0, rimStrength: 0.4 }), cuch, [0.0, 0.18, 0], [Math.PI / 2, 0, -Math.PI / 2]);
+      cm.userData.outlineThickness = 0.012;
+      for (let i = 0; i < 4; i++) mesh(new THREE.ConeGeometry(0.035, 0.12, 6), M.metal, cuch, [-0.24, 0.24, -0.15 + i * 0.1], [0, 0, Math.PI / 2]);
+      Z.brazo = brazo;
       // cono de tránsito en el hombro
       const cono = group(Z.hombroF, [-0.05, 0.25, 0]);
       mesh(new THREE.ConeGeometry(0.13, 0.36, 16), toon(0xff6a20), cono, [0, 0.18, 0]);
@@ -180,6 +204,8 @@ export function demoledor() {
     },
     anim(Z, accion, k, at, t) {
       Z.baliza.rotation.y = t * 5;
+      // la cuchara se balancea; al invocar cava hacia abajo
+      Z.brazo.rotation.z = 2.1 + Math.sin(t * 1.3) * 0.05 + (accion === 'summon' ? k * 0.6 : 0);
       const pend = Z.armaA.pend;
       if (accion === 'shoot') {
         // barrido de la bola: se carga hacia atrás y la revolea hacia delante
@@ -197,7 +223,7 @@ export function sepulturero() {
   return zombot({
     mundo: 3, locomocion: 'piernas', oxido: 4, rimFuerza: 0.7,
     pierna: { grosor: 0.8, pie: 'garra', alto: 1.45, separacion: 0.5 },
-    colores: { base: 0x5a5870, oscuro: 0x2e2a3a, acento: 0x8a8070, luz: 0x8dff6a, piel: 0x9fb88a, ojos: 0x9dff7a, uniforme: 0x2a2630, vidrio: 0xc8ffd8, rim: 0x9dff7a },
+    colores: { base: 0x9290bc, oscuro: 0x3a3450, acento: 0x8a8070, luz: 0x8dff6a, piel: 0x9fb88a, ojos: 0x9dff7a, uniforme: 0x2a2630, vidrio: 0xc8ffd8, rim: 0x9dff7a },
     chasis(torso, M) {
       // ataúd: hexágono alargado extruido (de canto, la tapa mira a la cámara)
       const s = new THREE.Shape();
@@ -224,15 +250,16 @@ export function sepulturero() {
       return { cabina: [0.15, 1.02, 0], hombroF: [0.2, 0.72, -0.62], hombroA: [0.15, 0.72, 0.62] };
     },
     sombrero(cabeza, M) { // galera con cinta
-      mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.025, 24), M.oscuro, cabeza, [0, 0.2, 0], [0, 0, -0.15]);
-      const copa = group(cabeza, [-0.03, 0.2, 0], [0, 0, -0.15]);
+      // echada hacia atrás y de ala corta: desde la cámara alta se le tiene que ver la cara
+      mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.025, 24), M.oscuro, cabeza, [-0.05, 0.22, 0], [0, 0, 0.28]);
+      const copa = group(cabeza, [-0.08, 0.22, 0], [0, 0, 0.28]);
       mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.42, 20), M.oscuro, copa, [0, 0.21, 0], [0, 0, 0.12]);
       mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.07, 20), toon(0x6a3a7a), copa, [0, 0.04, 0]);
     },
     armaFrente(h, M) { // pala gigante
       rotula(h, M, 0.2);
       mesh(capsule(0.1, 0.5), M.base, h, [0.08, -0.36, 0], [0, 0, 0.2]);
-      const pala = group(h, [0.2, -0.75, -0.18], [0.25, 0, -0.5]);
+      const pala = group(h, [0.2, -0.75, -0.3], [-0.15, 0, -0.5]); // por fuera de la pierna delantera
       mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 10), toon(0x7a5a3a, { map: woodTexture() }), pala, [0, 0.2, 0]);
       mesh(roundedBox(0.22, 0.08, 0.08, 0.03, 1), toon(0x7a5a3a), pala, [0, 1.0, 0]);
       const hoja = roundedBox(0.42, 0.55, 0.04, 0.03, 2);
@@ -259,25 +286,32 @@ export function sepulturero() {
     },
     extras(Z, M) {
       const t = Z.torso;
-      // capa harapienta detrás
-      const forma = new THREE.Shape();
-      forma.moveTo(-0.4, 0); forma.lineTo(0.4, 0); forma.lineTo(0.48, -1.1);
-      for (let i = 0; i <= 8; i++) forma.lineTo(0.48 - i * 0.12, -1.1 + (i % 2 ? 0.22 : 0) - Math.sin(i) * 0.05);
-      forma.closePath();
-      const capa = group(t, [-0.55, 1.15, 0], [0, Math.PI / 2, 0]);
-      const cg = new THREE.ShapeGeometry(forma, 4);
-      const tela = mesh(cg, toon(0x3a2a48, { side: THREE.DoubleSide, rimStrength: 0.15 }), capa, [0, 0, 0], [0.25, 0, 0]);
-      Z.capa = tela;
-      // lápida a la espalda
+      // capa harapienta con volumen: media campana abierta que envuelve la espalda, borde de abajo en jirones
+      const H = 1.35, cg = new THREE.CylinderGeometry(0.64, 0.86, H, 18, 5, true, Math.PI * 0.9, Math.PI * 1.2);
+      { const p = cg.attributes.position; for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = (H / 2 - y) / H, th = Math.atan2(x, z);
+          const pl = 1 + Math.sin(th * 7) * 0.07 * u; p.setX(i, x * pl); p.setZ(i, z * pl); // pliegues que se abren hacia abajo
+          if (u > 0.99) p.setY(i, y + (Math.round(th * 4.5) % 2 ? 0.22 : 0) + Math.sin(th * 13) * 0.04); // jirones
+        } cg.computeVertexNormals(); }
+      const capa = group(t, [-0.12, 1.12, 0]);
+      const tela = mesh(cg, toon(0x3a2a48, { side: THREE.DoubleSide, rim: 0x9dff7a, rimStrength: 0.35 }), capa, [0, -H / 2, 0]);
+      tela.userData.outlineThickness = 0.012;
+      // cuello alto de la capa
+      mesh(new THREE.CylinderGeometry(0.7, 0.64, 0.22, 18, 1, true, Math.PI * 0.85, Math.PI * 1.3), toon(0x4a3458, { side: THREE.DoubleSide, rimStrength: 0.3 }), capa, [0, 0.08, 0]);
+      Z.capa = capa;
+      // lápida maciza a la espalda, atada sobre la capa
       const lap = paintedTexture('zb_rip', 128, (g, S) => {
         g.fillStyle = '#8c8c94'; g.fillRect(0, 0, S, S);
-        for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '40,40,50' : '220,220,230'},0.12)`; g.fillRect(Math.random() * S, Math.random() * S, 3, 3); }
+        for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${i % 2 ? '40,40,50' : '220,220,230'},0.12)`; g.fillRect((i * 37) % S, (i * 61) % S, 3, 3); }
         g.fillStyle = '#3a3a44'; g.font = `bold ${S * 0.26}px serif`; g.textAlign = 'center'; g.fillText('R.I.P.', S / 2, S * 0.55);
         g.fillStyle = 'rgba(60,120,40,0.6)'; g.fillRect(0, S * 0.82, S, S * 0.18);
       });
-      const lp = group(t, [-0.62, 1.05, 0.25], [0, -Math.PI / 2 - 0.3, 0.15]);
-      mesh(roundedBox(0.5, 0.6, 0.1, 0.04, 2), toon(0xffffff, { map: lap }), lp);
-      mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.1, 18, 1, false, 0, Math.PI), toon(0x8c8c94), lp, [0, 0.3, 0], [Math.PI / 2, 0, Math.PI / 2]);
+      const mPiedra = toon(0x8c8c94, { rim: 0x9dff7a, rimStrength: 0.4 });
+      const lp = group(t, [-1.06, 0.92, 0.2], [0, -Math.PI / 2 - 0.3, 0.15]);
+      mesh(roundedBox(0.52, 0.62, 0.2, 0.05, 2), toon(0xffffff, { map: lap, rim: 0x9dff7a, rimStrength: 0.4 }), lp);
+      mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.2, 18, 1, false, 0, Math.PI), mPiedra, lp, [0, 0.3, 0], [Math.PI / 2, 0, Math.PI / 2]);
+      mesh(new THREE.SphereGeometry(0.12, 10, 8), toon(0x4a8a3a), lp, [0.18, 0.42, 0.02], null, [1, 0.5, 1.1]).userData.noOutline = true; // musgo
+      mesh(new THREE.BoxGeometry(0.06, 0.7, 0.24), M.oscuro, lp, [-0.12, 0.05, 0]); // correa
       // cadenas colgando del ataúd
       for (let i = 0; i < 6; i++) mesh(new THREE.TorusGeometry(0.035, 0.01, 5, 10), M.metal, t, [0.35, 0.1 - i * 0.06, -0.55], [0, i % 2 ? Math.PI / 2 : 0, 0]).userData.noOutline = true;
     },
@@ -288,7 +322,7 @@ export function sepulturero() {
       a.halo.scale.setScalar((1 + Math.sin(t * 9) * 0.1) * (1 + (brillo - 1) * 0.8));
       if (accion === 'summon') Z.hombroF.rotation.z *= 0.35; // la pala no cruza la cara
       if (accion !== 'summon') a.farol.rotation.z = Math.sin(t * 2.4) * 0.18;
-      Z.capa.rotation.x = 0.25 + Math.sin(t * 2.1) * 0.08;
+      Z.capa.rotation.z = 0.04 + Math.sin(t * 2.1) * 0.04 + (accion === 'walk' ? 0.08 : 0);
       Z.torso.rotation.z += -0.12; // siempre encorvado
     },
   });

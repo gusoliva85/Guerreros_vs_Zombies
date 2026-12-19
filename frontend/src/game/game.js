@@ -1006,7 +1006,7 @@ export class Game {
     z.groanT -= dt;
     if (z.groanT <= 0) { z.groanT = R(7, 16); this.sfx('gemido', z.x, { volume: 0.35, pitch: R(0.8, 1.2) }); }
     // defensa final
-    if (z.x < LIMITE_TANQUE && !z.volando) {
+    if (z.x < LIMITE_TANQUE && (!z.volando || z.bajo)) {
       const tk = this.tanks[z.r];
       if (tk && tk.state === 'idle') { tk.state = 'drive'; tk.model.play('drive'); this.sfx('minitanque', tk.x); }
     }

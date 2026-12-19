@@ -15,7 +15,9 @@ import { Game } from './game/game.js';
 import { SOLDADOS, ZOMBIS, MUNDOS, construirNivel } from './game/config.js';
 import { progreso } from './game/progreso.js';
 import { aplicarAmbiente, actualizarAmbiente } from './core/ambiente.js';
-import { MOVIL, CALIDAD, CAIDAS_GPU, iniciarMovil, registrarCaidaGpu, gpuEstable } from './core/movil.js';
+import { MOVIL, CALIDAD, CAIDAS_GPU, iniciarMovil, registrarCaidaGpu, gpuEstable,
+  CALIDAD_ELEGIDA, CALIDAD_FORZADA, CALIDAD_DEGRADADA, CALIDAD_NOMBRE, elegirCalidad } from './core/movil.js';
+import { Tutorial } from './ui/tutorial.js';
 import { setEscenario } from './models/environment/lib.js';
 import { setEscalaTexturas } from './core/toon.js';
 import { setDetalle } from './core/three-lod.js';
@@ -25,10 +27,8 @@ const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 const app = document.getElementById('app');
 const hudRoot = document.createElement('div'); hudRoot.id = 'hud'; document.body.appendChild(hudRoot);
-const loader = document.createElement('div'); loader.id = 'cargando'; loader.className = 'cartoon';
-loader.innerHTML = 'Preparando la trinchera...<div class="barra"><div></div></div>';
-document.body.appendChild(loader);
-const setLoad = (k) => (loader.querySelector('.barra div').style.width = k * 100 + '%');
+// Pantalla de carga: está en index.html (aparece antes de que carguen los módulos); acá se informa el avance real.
+const setLoad = (k, txt) => { try { window.__carga && window.__carga(k, txt); } catch { /* sin pantalla */ } };
 
 iniciarMovil();
 setDetalle(CALIDAD.detalle);
@@ -39,6 +39,41 @@ const rig = new CamRig(stage.camera);
 const hud = new HUD(hudRoot);
 let audio = NULL_AUDIO;
 let volumes = { music: 0.5, sfx: 0.8 };
+let mudo = false;
+const aplicarAudio = () => audio.setVolumes(mudo ? { music: 0, sfx: 0 } : volumes);
+// Volumen y silencio se guardan con el progreso (backend + copia local) y se aplican en vivo.
+let tGuardarAudio = 0;
+function guardarAudio() {
+  progreso.datos.ajustes = { ...(progreso.datos.ajustes || {}), musica: volumes.music, efectos: volumes.sfx, mudo };
+  clearTimeout(tGuardarAudio); tGuardarAudio = setTimeout(() => progreso.guardar(), 400);
+}
+// Tutorial del Día 1: se muestra la primera vez (localStorage 'gvz-tutorial') y se puede repetir desde Opciones.
+const LS_TUTO = 'gvz-tutorial';
+const tutorialVisto = () => { try { return localStorage.getItem(LS_TUTO) === 'visto'; } catch { return true; } };
+const marcarTutorial = (v) => { try { if (v) localStorage.setItem(LS_TUTO, 'visto'); else localStorage.removeItem(LS_TUTO); } catch { /* nada */ } };
+let tutorial = null, tutoForzado = false;
+function cortarTutorial() { if (tutorial) { const t = tutorial; tutorial = null; t.onFin = null; t.terminar(false); } }
+function iniciarTutorial() {
+  cortarTutorial();
+  tutorial = new Tutorial(hudRoot, hud.thumbs.ametrallador, () => { marcarTutorial(true); tutorial = null; });
+  tutorial.start(game);
+}
+let calElegida = CALIDAD_ELEGIDA;
+function abrirOpciones(enPartida) {
+  hud.showOpciones({
+    calidad: { elegida: calElegida, arranque: CALIDAD_ELEGIDA, actual: CALIDAD_NOMBRE, forzada: CALIDAD_FORZADA, degradada: CALIDAD_DEGRADADA },
+    audio: { ...volumes, mute: mudo },
+    onCalidad: (v) => { calElegida = v; elegirCalidad(v); },
+    onAudio: ({ music, sfx, mute }) => { volumes = { music, sfx }; mudo = mute; aplicarAudio(); guardarAudio(); },
+    enPartida,
+    onTutorial: () => {
+      marcarTutorial(false);
+      if (enPartida) { hud.closeScreen('pausa'); game.paused = false; iniciarTutorial(); return; }
+      hud.closeScreen('menu'); audio.unlock();
+      tutoForzado = true; actual = { nivel: construirNivel(1, 0), soldados: ['cocinero', 'pistolero'] }; startGame(true);
+    },
+  });
+}
 let game = null;
 let field = null;
 // Escenario por mundo (models/environment/campo.js → buildField(tema)).
@@ -81,26 +116,27 @@ async function boot() {
   setLoad(0.1);
   try { audio = (await import('./audio/audio.js')).audio || NULL_AUDIO; } catch (e) { console.warn('Audio no disponible todavía', e); }
   const p = await progreso.cargar();
-  if (p.ajustes) volumes = { music: p.ajustes.musica ?? volumes.music, sfx: p.ajustes.efectos ?? volumes.sfx };
-  audio.setVolumes(volumes);
-  setLoad(0.3);
+  if (p.ajustes) { volumes = { music: p.ajustes.musica ?? volumes.music, sfx: p.ajustes.efectos ?? volumes.sfx }; mudo = !!p.ajustes.mudo; }
+  aplicarAudio();
+  setLoad(0.3, 'Cavando la trinchera...');
   marcarEtapa('escenario');
   ponerCampo('trinchera');
   stage.aimSun(4, 0, 2);
-  setLoad(0.5);
+  setLoad(0.5, 'Peinando a los soldados...');
   await sleep(0.05);
   marcarEtapa('retratos');
   hud.setThumbs(await cargarRetratos());
   hud.onSfx = (n) => audio.sfx(n);
-  setLoad(1);
+  setLoad(0.75, 'Calentando la olla...');
   marcarEtapa('menu');
   showMenu();
+  if (CALIDAD_DEGRADADA) setTimeout(() => hud.aviso('⚠ Tu equipo se trabó con los gráficos: bajamos a <b>Mínima</b> por seguridad. Podés cambiarlo en Opciones.', 7), 1200);
   // Celular: los shaders se compilan en segundo plano (KHR_parallel_shader_compile) en vez de todos de golpe.
   if (CALIDAD.ligero && stage.renderer.compileAsync) await stage.renderer.compileAsync(stage.scene, stage.camera).catch(() => {});
   else stage.renderer.compile(stage.scene, stage.camera);
+  setLoad(0.95, '¡Firmes!');
   await sleep(0.3);
-  loader.classList.add('oculta');
-  setTimeout(() => loader.remove(), 700);
+  if (window.__cargaFin) window.__cargaFin(); else document.getElementById('arranque')?.remove();
   window.__ready = true;
   marcarEtapa('menu-listo');
 }
@@ -115,7 +151,7 @@ let showMapaTrasMenu = false;
 function showMenu() {
   if (showMapaTrasMenu) { showMapaTrasMenu = false; menuScene(); return showMapa(); }
   menuScene();
-  hud.showMenu(() => { audio.unlock(); audio.sfx('boton'); showMapa(); });
+  hud.showMenu(() => { audio.unlock(); audio.sfx('boton'); showMapa(); }, () => { audio.unlock(); abrirOpciones(false); });
 }
 function menuScene() {
   clearDecor();
@@ -154,6 +190,7 @@ function showMapa() {
 }
 
 async function startGame(cinematic) {
+  cortarTutorial();
   if (game) { game.dispose(); game = null; }
   clearDecor();
   const nivel = { ...actual.nivel, soldados: actual.soldados };
@@ -194,9 +231,12 @@ async function startGame(cinematic) {
   await hud.banner('¡LISTOS!', 'listo', 0.7);
   hud.banner('¡A LA TRINCHERA!', '', 1.0);
   game.begin();
+  if (nivel.id === '1-1' && (tutoForzado || !tutorialVisto())) iniciarTutorial();
+  tutoForzado = false;
 }
 
 hud.onEnd = (what) => {
+  cortarTutorial();
   hud.closeScreen('fin');
   const gano = game && game.state === 'won';
   if (gano) {
@@ -214,14 +254,13 @@ hud.onEnd = (what) => {
 
 function togglePause() {
   if (!game || game.state !== 'playing') return;
-  if (game.paused) { game.paused = false; hud.closeScreen('pausa'); return; }
+  if (game.paused) { if (hudRoot.querySelector('#opciones-p')) { hud.closeScreen('opciones-p'); return; } game.paused = false; hud.closeScreen('pausa'); return; }
   game.paused = true;
   hud.showPause({
-    volumes,
-    onVolume: (v) => { volumes = v; audio.setVolumes(v); fetch('/api/progreso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ajustes: { musica: v.music, efectos: v.sfx } }) }).catch(() => {}); },
+    onOpciones: () => abrirOpciones(true),
     onResume: () => togglePause(),
     onRestart: () => { hud.closeScreen('pausa'); startGame(false); },
-    onMenu: () => { hud.closeScreen('pausa'); game.dispose(); game = null; showMapaTrasMenu = true; showMenu(); },
+    onMenu: () => { hud.closeScreen('pausa'); cortarTutorial(); game.dispose(); game = null; showMapaTrasMenu = true; showMenu(); },
   });
 }
 hudRoot.querySelector('#btn-pausa').addEventListener('click', togglePause);
@@ -257,7 +296,8 @@ canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   console.warn('WebGL: contexto perdido en', etapa);
   if (avisoGpu) return;
-  if (MOVIL) registrarCaidaGpu();
+  // también se anota si la calidad se eligió a mano (el próximo arranque baja a la mínima y avisa)
+  if (MOVIL || CALIDAD_ELEGIDA !== 'auto') registrarCaidaGpu();
   const auto = MOVIL && !CALIDAD.minimo;
   avisoGpu = document.createElement('div'); avisoGpu.id = 'cargando'; avisoGpu.className = 'cartoon';
   avisoGpu.innerHTML = auto
@@ -280,6 +320,7 @@ stage.renderer.setAnimationLoop(() => {
   actualizarAmbiente(t);
   for (const d of decor) d.update(dt, t);
   if (game) game.update(dt);
+  if (tutorial) tutorial.update(dt * (game ? game.speed : 1));
   rig.update(dt, game ? game.vfx.shake : 0);
   // En celulares los personajes no proyectan sombra: el mapa de sombras (escenario quieto) se rehace cada tanto.
   if (CALIDAD.sombraCada) {
@@ -290,7 +331,7 @@ stage.renderer.setAnimationLoop(() => {
 });
 
 boot();
-window.__gvz = { stage,
+window.__gvz = { stage, calidad: { nombre: CALIDAD_NOMBRE, elegida: CALIDAD_ELEGIDA, forzada: CALIDAD_FORZADA, degradada: CALIDAD_DEGRADADA },
   get game() { return game; }, hud, progreso, cfg: { SOLDADOS, ZOMBIS, MUNDOS }, modelos: { MODELS, buildModelOpt },
   /** tools/retratos.mjs: genera todos los retratos. */
   generarRetratos: () => makeThumbs(LISTA_RETRATOS(), 'image/webp', 0.88),

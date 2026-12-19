@@ -12,7 +12,7 @@
 //     se pasan a una capa que la cámara no ve. Las inestables (efectos, daño, partes que se caen) no se tocan.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toon } from '../core/toon.js';
+import { toon, repararUniforms } from '../core/toon.js';
 
 const ACCIONES = ['idle', 'walk', 'eat', 'shoot', 'shoot_back', 'produce', 'hurt', 'place', 'armed', 'fuse', 'summon',
   'fly', 'jump', 'die', 'dig', 'emerge', 'smash', 'throw', 'grab', 'descend', 'ascend', 'collect', 'chew', 'grow',
@@ -37,6 +37,7 @@ function nodos(root) {
 }
 // Estado de un material (lo que el código puede animar): se compara número a número.
 const matEstado = (m) => {
+  repararUniforms(m);
   const c = m.color, e = m.emissive, r = m.userData && m.userData.rim && m.userData.rim.value;
   return [c ? c.r : 0, c ? c.g : 0, c ? c.b : 0, e ? e.r : 0, e ? e.g : 0, e ? e.b : 0, m.emissiveIntensity, m.opacity, m.transparent, m.visible,
     m.map, m.side, r && r.isColor ? r.r : r, r && r.isColor ? r.g : 0, r && r.isColor ? r.b : 0];

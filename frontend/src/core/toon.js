@@ -28,6 +28,13 @@ export function toonRamp() {
   return _ramp;
 }
 
+// Material.clone() copia userData por JSON: los THREE.Color quedan como {r,g,b} planos. Se rehacen acá.
+export function repararUniforms(m) {
+  const u = m.userData || {};
+  for (const k of ['rim', 'tint']) if (u[k] && u[k].value && !u[k].value.isColor) { const v = u[k].value; u[k].value = new THREE.Color(v.r, v.g, v.b); }
+  return u;
+}
+
 // ---------- Rim light (brillo de borde) inyectado en MeshToonMaterial ----------
 function addRim(mat, rimColor, rimStrength) {
   mat.userData.rim = { value: new THREE.Color(rimColor) };
@@ -35,12 +42,14 @@ function addRim(mat, rimColor, rimStrength) {
   mat.userData.flash = { value: 0 };
   mat.userData.tint = { value: new THREE.Color(1, 1, 1) };
   mat.userData.tintAmt = { value: 0 };
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uRim = mat.userData.rim;
-    shader.uniforms.uRimStrength = mat.userData.rimStrength;
-    shader.uniforms.uFlash = mat.userData.flash;
-    shader.uniforms.uTint = mat.userData.tint;
-    shader.uniforms.uTintAmt = mat.userData.tintAmt;
+  // `function` (no flecha): three la llama como método del material, así un clon usa SUS uniforms y no los del original.
+  mat.onBeforeCompile = function (shader) {
+    const u = repararUniforms(this);
+    shader.uniforms.uRim = u.rim;
+    shader.uniforms.uRimStrength = u.rimStrength;
+    shader.uniforms.uFlash = u.flash;
+    shader.uniforms.uTint = u.tint;
+    shader.uniforms.uTintAmt = u.tintAmt;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uRim; uniform float uRimStrength; uniform float uFlash; uniform vec3 uTint; uniform float uTintAmt;`)
@@ -149,7 +158,7 @@ export function setFlash(mats, v) { for (const m of mats) m.userData.flash.value
 
 /** Tinte de estado (p.ej. congelado azul). amt 0..1 */
 export function setTint(mats, color, amt) {
-  for (const m of mats) { m.userData.tint.value.set(color); m.userData.tintAmt.value = amt; }
+  for (const m of mats) { repararUniforms(m); m.userData.tint.value.set(color); m.userData.tintAmt.value = amt; }
 }
 
 // ---------- Helpers de geometría redondeada (aspecto "juguete" caricatura) ----------

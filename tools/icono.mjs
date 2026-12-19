@@ -25,8 +25,8 @@ const iconsDir = join(raiz, 'frontend', 'public', 'icons');
 const CABEZAS = {
   recluta: {
     yaw: -Math.PI / 2 - 0.35, action: 'idle',
-    // la mancha gris de la nariz y los pelos/antenas oscuros de la coronilla
-    ocultar: [{ geo: 'SphereGeometry', color: '757e7d' }, { geo: 'BufferGeometry', color: '2a332f' }],
+    // la mancha gris de la nariz, los pelos oscuros y las tiritas en cruz de la coronilla (la "antena")
+    ocultar: [{ geo: 'SphereGeometry', color: '757e7d' }, { geo: 'BufferGeometry', color: '2a332f' }, { color: 'e8c08e' }],
     cabeza: { x0: 0.281, x1: 0.633, y0: 0.098, y1: 0.491 },
   },
 };
@@ -149,9 +149,10 @@ async function componer({ cfg, cab, img: src }) {
     const pj = capa(S, t), borde = contorno(pj, S, T);
     const c = lienzo(S); const g = c.getContext('2d');
     fondo(g, S);
-    const halo = lienzo(S); const hg = halo.getContext('2d');
-    hg.drawImage(borde, 0, 0); hg.globalCompositeOperation = 'source-in'; hg.fillStyle = '#d6ff6a'; hg.fillRect(0, 0, S, S);
-    g.save(); g.globalAlpha = 0.5; g.filter = `blur(${2 * cfg.contorno * S}px)`; g.drawImage(halo, 0, 0); g.restore();
+    // halo: anillo lima un 80 % más ancho que el contorno, apenas difuminado, para que se vea entre el trazo y el naranja
+    const halo = contorno(pj, S, T * 1.8); const hg = halo.getContext('2d');
+    hg.globalCompositeOperation = 'source-in'; hg.fillStyle = '#d6ff6a'; hg.fillRect(0, 0, S, S);
+    g.save(); g.globalAlpha = 0.5; g.filter = `blur(${0.3 * T}px)`; g.drawImage(halo, 0, 0); g.restore();
     g.drawImage(borde, 0, 0); g.drawImage(pj, 0, 0);
     return { c, borde };
   }
@@ -169,19 +170,41 @@ async function componer({ cfg, cab, img: src }) {
   let esc = 1, tMask, mask, rMask;
   for (let i = 0; i < 12; i++) {
     tMask = ubicar(BASE, cfg.mask, esc); const r = dibujar(BASE, tMask); mask = r.c; rMask = radioCabeza(r.borde, BASE, tMask);
-    if (rMask <= cfg.mask.zona / 2) break;
-    esc *= (cfg.mask.zona / 2 - 0.002) / rMask;
+    if (rMask <= cfg.mask.zona / 2 - 0.01) break;
+    esc *= (cfg.mask.zona / 2 - 0.012) / rMask; // ≈ 1 % de holgura con el círculo seguro
   }
-  // ---- monocromo: blanco duro donde está el personaje; en la cabeza, caladas las zonas oscuras (ojos, boca, cejas) ----
+  // ---- monocromo (íconos temáticos de Android): sólo la cabeza (sin torso, que la empastaba), centrada; silueta blanca dura; en ella (y un poco alrededor, para que el trazo
+  // del mentón separe la cabeza del cuello) se calan las zonas oscuras (lum < 0.22: boca, cejas, trazos). Los ojos se calan
+  // enteros (blanco del ojo + su trazo) dejando la pupila maciza, así se leen como ojos y no como una mancha blanca.
   const mono = (() => {
-    const S = BASE, pj = capa(S, tMask, 1), d = pj.getContext('2d').getImageData(0, 0, S, S);
-    const hueco = new Uint8Array(S * S);
+    const S = BASE, tMono = ubicar(S, { ...cfg.mask, cy: 0.5 }, esc * 1.08), pj = capa(S, tMono, 1), d = pj.getContext('2d').getImageData(0, 0, S, S).data;
+    const MARGEN = 0.02 * S;
+    const lumDe = (q) => (0.2126 * d[q] + 0.7152 * d[q + 1] + 0.0722 * d[q + 2]) / 255;
+    const oscuro = new Uint8Array(S * S), blanco = new Uint8Array(S * S), boca = new Uint8Array(S * S);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const i = y * S + x, q = i * 4; if (d.data[q + 3] <= 127 || !enCabeza(x, y, tMask)) continue;
-      const lum = (0.2126 * d.data[q] + 0.7152 * d.data[q + 1] + 0.0722 * d.data[q + 2]) / 255;
-      if (lum < 0.22) hueco[i] = 1;
+      const i = y * S + x, q = i * 4; if (d[q + 3] <= 127 || !enCabeza(x, y, tMono, MARGEN)) continue;
+      if (lumDe(q) < 0.22) { oscuro[i] = 1; if (d[q] > 2 * d[q + 1] + 12) boca[i] = 255; } // interior de la boca: rojo oscuro
+      else if (d[q] > 165 && d[q] >= d[q + 1] - 2 && d[q + 2] < d[q]) blanco[i] = 1; // blanco cálido (ojos/dientes); la piel es verdosa (g > r)
     }
-    // apertura morfológica (erosión + dilatación, radio 2 px a 1024 ≈ 1 px a 512): saca puntitos sueltos
+    // las manchas blancas son ojos salvo las pegadas a la boca (dientes) o las migas
+    const distBoca = distancia(boca, S);
+    const comps = (m, min) => { const o = new Uint8Array(S * S), visto = new Uint8Array(S * S);
+      for (let i0 = 0; i0 < S * S; i0++) { if (!m[i0] || visto[i0]) continue; const pila = [i0], c = []; visto[i0] = 1;
+        while (pila.length) { const i = pila.pop(); c.push(i); const x = i % S;
+          for (const j of [i - 1, i + 1, i - S, i + S]) if (j >= 0 && j < S * S && Math.abs((j % S) - x) <= 1 && m[j] && !visto[j]) { visto[j] = 1; pila.push(j); } }
+        if (c.length >= min && c.every((i) => distBoca[i] > 0.012 * S)) for (const i of c) o[i] = 1; }
+      return o; };
+    const esclera = comps(blanco, 0.0003 * S * S);
+    // cierre morfológico (radio ≈ pupila) con la distancia euclídea: el ojo entero, pupila incluida
+    const R = 0.03 * S;
+    const dil = distancia(esclera.map((v) => v * 255), S);
+    const afuera = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) afuera[i] = dil[i] > R ? 255 : 0;
+    const ero = distancia(afuera, S);
+    const ojo = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) ojo[i] = ero[i] > R ? 1 : 0;
+    // ojo calado: esclera y trazos oscuros calados; la pupila (oscura dentro del ojo cerrado) queda maciza
+    const hueco = new Uint8Array(S * S);
+    for (let i = 0; i < S * S; i++) hueco[i] = esclera[i] || (oscuro[i] && !ojo[i]) ? 1 : 0;
+    // apertura morfológica (radio 2 px a 1024 ≈ 1 px a 512): saca puntitos sueltos
     const morf = (m, r, erosion) => { const o = new Uint8Array(S * S);
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let v = erosion ? 1 : 0;
         for (let dy = -r; dy <= r && (erosion ? v : !v); dy++) for (let dx = -r; dx <= r; dx++) { if (dx * dx + dy * dy > r * r) continue;
@@ -191,7 +214,7 @@ async function componer({ cfg, cab, img: src }) {
       return o; };
     const h2 = morf(morf(hueco, 2, true), 2, false);
     const c = lienzo(S); const g = c.getContext('2d'); const im = g.createImageData(S, S);
-    for (let i = 0; i < S * S; i++) { const on = d.data[i * 4 + 3] > 127 && !h2[i]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = on ? 255 : 0; }
+    for (let i = 0; i < S * S; i++) { const on = d[i * 4 + 3] > 127 && !h2[i] && enCabeza(i % S, (i / S) | 0, tMono); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = on ? 255 : 0; }
     g.putImageData(im, 0, 0); return c;
   })();
 
@@ -231,6 +254,15 @@ async function componer({ cfg, cab, img: src }) {
       while (pila.length) { const i = pila.pop(); comp.push(i); const x = i % S, y = (i / S) | 0; if (x === 0 || y === 0 || x === S - 1 || y === S - 1) borde = true;
         for (const j of [i - 1, i + 1, i - S, i + S]) if (j >= 0 && j < S * S && Math.abs((j % S) - x) <= 1 && vacio[j] && !visto[j]) { visto[j] = 1; pila.push(j); } }
       if (!borde && comp.length < 16) for (const i of comp) vacio[i] = 0;
+    }
+    // y sin islas blancas sueltas (< 40 px): migas del recorte
+    const visto2 = new Uint8Array(S * S);
+    for (let i0 = 0; i0 < S * S; i0++) {
+      if (vacio[i0] || visto2[i0]) continue;
+      const pila = [i0], comp = []; visto2[i0] = 1;
+      while (pila.length) { const i = pila.pop(); comp.push(i); const x = i % S;
+        for (const j of [i - 1, i + 1, i - S, i + S]) if (j >= 0 && j < S * S && Math.abs((j % S) - x) <= 1 && !vacio[j] && !visto2[j]) { visto2[j] = 1; pila.push(j); } }
+      if (comp.length < 40) for (const i of comp) vacio[i] = 1;
     }
     for (let i = 0; i < S * S; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = vacio[i] ? 0 : 255; }
     g.putImageData(im, 0, 0); return s;
