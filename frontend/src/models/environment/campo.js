@@ -634,7 +634,7 @@ function buildTrinchera() {
   }
   const grassMat = windify(toon(0xffffff, { side: THREE.DoubleSide, rim: 0xf4ffb0, rimStrength: 0.12 }), uTime, { amount: 1.6 });
   grassMat.vertexColors = true;
-  const grass = instanced(tuft, grassMat, grassMats, grassCols);
+  const grass = instanced(tuft, grassMat, grassMats, grassCols, { decorativo: true });
   grass.castShadow = false; grass.receiveShadow = true;
   root.add(grass);
 
@@ -662,7 +662,7 @@ function buildTrinchera() {
     pebM.push(mat4([x, height(x, z) + s * 0.3, z], [RP() * 3, RP() * 3, 0], [s, s * 0.7, s]));
     pebC.push(new THREE.Color().setHSL(0.08, 0.16, 0.22 + RP() * 0.1));
   }
-  const pebMesh = instanced(geo.dode(), toon(0xffffff), pebM, pebC);
+  const pebMesh = instanced(geo.dode(), toon(0xffffff), pebM, pebC, { decorativo: true });
   pebMesh.receiveShadow = true;
   instancedOutline(pebMesh, 0.008);
   root.add(pebMesh);
@@ -672,7 +672,7 @@ function buildTrinchera() {
     flM.push(mat4([x, y, z], [-0.3, 0, 0], [0.032, 0.01, 0.032]));
     flC.push(new THREE.Color(['#efe3c4', '#f2c440', '#e98aa6', '#d9d2f0'][Math.floor(RP() * 4)]));
   }
-  const flowers = instanced(geo.sph(8, 6), toon(0xffffff, { rimStrength: 0.1 }), flM, flC);
+  const flowers = instanced(geo.sph(8, 6), toon(0xffffff, { rimStrength: 0.1 }), flM, flC, { decorativo: true });
   root.add(flowers);
 
   // ---- bandera principal (delante, a la izquierda)

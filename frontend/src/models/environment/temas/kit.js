@@ -214,7 +214,7 @@ export function tufts(root, uTime, list, { rim = 0xf4ffb0, key = 'wind', amount 
   const mat = windify(toon(0xffffff, { side: THREE.DoubleSide, rim, rimStrength: 0.12 }), uTime, { amount, key });
   mat.vertexColors = true;
   const R = rng(17);
-  const m = instanced(tuftGeometry(), mat, list.map(([x, y, z, s]) => mat4([x, y, z], [0, R() * 6.28, 0], [s, s * (0.8 + R() * 0.5), s])), list.map((l) => l[4]));
+  const m = instanced(tuftGeometry(), mat, list.map(([x, y, z, s]) => mat4([x, y, z], [0, R() * 6.28, 0], [s, s * (0.8 + R() * 0.5), s])), list.map((l) => l[4]), { decorativo: true });
   m.receiveShadow = true;
   root.add(m);
   return m;

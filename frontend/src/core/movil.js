@@ -5,12 +5,26 @@ const mm = (q) => typeof matchMedia === 'function' && matchMedia(q).matches;
 /** true en dispositivos táctiles sin mouse (celulares, tablets). */
 export const MOVIL = mm('(pointer: coarse)') && !mm('(pointer: fine)');
 
-// Si la GPU de este celular ya cortó el juego alguna vez, arranca directamente en la calidad mínima.
-const LS_GPU = 'gvz-gpu-caidas';
-const leerCaidas = () => { try { return +localStorage.getItem(LS_GPU) || 0; } catch { return 0; } };
-export const CAIDAS_GPU = leerCaidas();
+// Registro de caídas de la GPU en este celular (localStorage 'gvz-gpu'):
+//  - Si se cae en calidad celular → el próximo arranque usa la mínima.
+//  - Tras un rato jugando en mínima sin problemas, se vuelve a probar la celular (una caída suelta no condena al equipo).
+//  - Si se cae otra vez en celular después de ese reintento → queda en mínima ("fija").
+const LS_GPU = 'gvz-gpu';
+function leerGpu() { try { return { caidas: 0, reintento: false, fija: false, ...JSON.parse(localStorage.getItem(LS_GPU) || '{}') }; } catch { return { caidas: 0, reintento: false, fija: false }; } }
+function guardarGpu(o) { try { localStorage.setItem(LS_GPU, JSON.stringify(o)); } catch { /* nada */ } }
+const GPU_EST = leerGpu();
+export const CAIDAS_GPU = GPU_EST.caidas;
 /** Anota que la GPU cortó el contexto WebGL (el próximo arranque usa menos calidad). */
-export function registrarCaidaGpu() { try { localStorage.setItem(LS_GPU, String(leerCaidas() + 1)); } catch { /* nada */ } }
+export function registrarCaidaGpu() {
+  const e = leerGpu(); e.caidas++;
+  if (!CALIDAD.minimo && e.reintento) e.fija = true;
+  guardarGpu(e);
+}
+/** Llamar tras un rato de juego estable: si estaba en mínima (y no fija), el próximo arranque prueba la celular. */
+export function gpuEstable() {
+  const e = leerGpu();
+  if (CALIDAD.minimo && !forzada && e.caidas > 0 && !e.fija) guardarGpu({ ...e, caidas: 0, reintento: true });
+}
 const forzada = typeof location !== 'undefined' && (location.search.match(/[?&]calidad=(\w+)/) || [])[1];
 
 /**
@@ -18,15 +32,16 @@ const forzada = typeof location !== 'undefined' && (location.search.match(/[?&]c
  * PC: la de siempre (posprocesado con bloom, MSAA, sombras dinámicas).
  * Celular ("ligero"): render directo a pantalla sin posprocesado ni búferes intermedios, sin mapa de sombras
  * (los personajes ya tienen su sombra redonda), texturas a la mitad y resolución 1×.
- * Celular "mínimo" (tras una caída de la GPU, o ?calidad=minima): todavía menos resolución, detalle y texturas.
+ * Celular "mínimo" (tras una caída de la GPU, o ?calidad=minima): misma nitidez, pero escenario más liviano
+ * (la mitad de pasto/flores/piedras, sin contornos en lo chico, menos segmentos y menos personajes en el menú).
  */
-const PC = { pixelRatioCap: 2, shadowSize: 2048, samples: 4, detalle: 0.6, sombrasPj: true, sombraCada: 0, sombras: true, texturas: 1 };
-const CEL = { pixelRatioCap: 1, shadowSize: 0, samples: 0, detalle: 0.45, sombrasPj: false, sombraCada: 0, sombras: false, texturas: 0.5, ligero: true };
-const CEL_MIN = { ...CEL, pixelRatioCap: 0.75, detalle: 0.3, texturas: 0.25, minimo: true };
+const PC = { pixelRatioCap: 2, shadowSize: 2048, samples: 4, detalle: 0.6, sombrasPj: true, sombraCada: 0, sombras: true, texturas: 1, densidad: 1 };
+const CEL = { pixelRatioCap: 1, shadowSize: 0, samples: 0, detalle: 0.45, sombrasPj: false, sombraCada: 0, sombras: false, texturas: 0.5, densidad: 1, ligero: true };
+const CEL_MIN = { ...CEL, detalle: 0.35, densidad: 0.45, contornosChicos: false, minimo: true };
 export const CALIDAD = forzada === 'alta' ? PC
   : forzada === 'minima' ? CEL_MIN
   : forzada === 'celular' ? CEL
-  : MOVIL ? (CAIDAS_GPU > 0 ? CEL_MIN : CEL) : PC;
+  : MOVIL ? (GPU_EST.caidas > 0 || GPU_EST.fija ? CEL_MIN : CEL) : PC;
 
 // La interfaz está diseñada a 1280×760; en pantallas más chicas se escala entera (CSS zoom).
 const BASE_W = 1280, BASE_H = 760;

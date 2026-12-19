@@ -15,7 +15,8 @@ import { Game } from './game/game.js';
 import { SOLDADOS, ZOMBIS, MUNDOS, construirNivel } from './game/config.js';
 import { progreso } from './game/progreso.js';
 import { aplicarAmbiente, actualizarAmbiente } from './core/ambiente.js';
-import { MOVIL, CALIDAD, CAIDAS_GPU, iniciarMovil, registrarCaidaGpu } from './core/movil.js';
+import { MOVIL, CALIDAD, CAIDAS_GPU, iniciarMovil, registrarCaidaGpu, gpuEstable } from './core/movil.js';
+import { setEscenario } from './models/environment/lib.js';
 import { setEscalaTexturas } from './core/toon.js';
 import { setDetalle } from './core/three-lod.js';
 
@@ -32,6 +33,7 @@ const setLoad = (k) => (loader.querySelector('.barra div').style.width = k * 100
 iniciarMovil();
 setDetalle(CALIDAD.detalle);
 setEscalaTexturas(CALIDAD.texturas);
+setEscenario({ densidad: CALIDAD.densidad, contornosChicos: CALIDAD.contornosChicos !== false });
 const stage = createStage(app, CALIDAD);
 const rig = new CamRig(stage.camera);
 const hud = new HUD(hudRoot);
@@ -121,8 +123,10 @@ function menuScene() {
   aplicarAmbiente(stage, 'dia');
   rig.set(MENU_CAMERA);
   rig.startOrbit(new THREE.Vector3(5, 0.6, 2), 7.5, 3.2, 0.06);
-  addDecor('recluta', 7.2, 1.5, 'walk'); addDecor('casco', 8.4, 2.6, 'idle'); addDecor('blindado', 9.4, 1.0, 'idle'); addDecor('abanderado', 6.4, 3.2, 'walk');
-  addDecor('pistolero', 2, 2, 'idle', -0.5); addDecor('ametrallador', 1, 1, 'idle', -0.5); addDecor('cocinero', 0, 3, 'idle', -0.5);
+  addDecor('recluta', 7.2, 1.5, 'walk'); addDecor('casco', 8.4, 2.6, 'idle');
+  if (!CALIDAD.minimo) { addDecor('blindado', 9.4, 1.0, 'idle'); addDecor('abanderado', 6.4, 3.2, 'walk'); }
+  addDecor('pistolero', 2, 2, 'idle', -0.5);
+  if (!CALIDAD.minimo) { addDecor('ametrallador', 1, 1, 'idle', -0.5); addDecor('cocinero', 0, 3, 'idle', -0.5); }
   hud.showBank(false);
   audio.music('menu');
 }
@@ -267,10 +271,11 @@ canvas.addEventListener('webglcontextlost', (e) => {
 canvas.addEventListener('webglcontextrestored', () => console.warn('WebGL: contexto recuperado'));
 
 // ---- Bucle principal ----
-let t = 0, last = performance.now();
+let t = 0, last = performance.now(), estable = false;
 stage.renderer.setAnimationLoop(() => {
   const now = performance.now(); const dt = Math.min((now - last) / 1000, 1 / 20); last = now;
   t += dt;
+  if (!estable && t > 180) { estable = true; gpuEstable(); }
   if (field) field.update(dt, t);
   actualizarAmbiente(t);
   for (const d of decor) d.update(dt, t);

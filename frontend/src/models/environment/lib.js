@@ -82,6 +82,7 @@ function instOutlineMat(thickness, color) {
   return m;
 }
 export function instancedOutline(inst, thickness = 0.012, color = 0x1a1220) {
+  if (!ESCENARIO.contornosChicos && thickness < 0.01) return null;
   const hull = new THREE.InstancedMesh(inst.geometry, instOutlineMat(thickness, color), inst.count);
   hull.instanceMatrix = inst.instanceMatrix;
   hull.userData.isOutlineMesh = true;
@@ -93,8 +94,20 @@ export function instancedOutline(inst, thickness = 0.012, color = 0x1a1220) {
   return hull;
 }
 
-/** Crea un InstancedMesh a partir de una lista de matrices (y colores opcionales). */
-export function instanced(geo, mat, mats, colors) {
+// Celular en calidad mínima: menos adornos (pasto, flores, piedras) y sin contorno en los más chicos.
+// En PC y en celular normal, densidad 1 (todo igual que siempre).
+export const ESCENARIO = { densidad: 1, contornosChicos: true };
+export function setEscenario(o) { Object.assign(ESCENARIO, o); }
+
+/**
+ * Crea un InstancedMesh a partir de una lista de matrices (y colores opcionales).
+ * `decorativo`: se puede raleear según ESCENARIO.densidad (reparto parejo y determinista).
+ */
+export function instanced(geo, mat, mats, colors, { decorativo = false } = {}) {
+  if (decorativo && ESCENARIO.densidad < 1) {
+    const keep = (i) => ((i * 0.6180339887) % 1) < ESCENARIO.densidad;
+    mats = mats.filter((_, i) => keep(i)); if (colors) colors = colors.filter((_, i) => keep(i));
+  }
   const im = new THREE.InstancedMesh(geo, mat, mats.length);
   mats.forEach((m, i) => im.setMatrixAt(i, m));
   if (colors) colors.forEach((c, i) => im.setColorAt(i, new THREE.Color(c)));
