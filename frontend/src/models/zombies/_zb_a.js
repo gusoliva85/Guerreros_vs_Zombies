@@ -10,8 +10,9 @@ import { paintedTexture } from '../../core/toon.js';
 // alambre de púas en el paragolpes, bandera zombi y el piloto con casco de plato de la Gran Guerra.
 export function acorazado() {
   return zombot({
-    mundo: 1, locomocion: 'orugas', oxido: 9, franjas: true, carga: 0.55,
-    colores: { base: 0x6b7a3e, oscuro: 0x3c4426, acento: 0xc9a54a, luz: 0xff5a2a, uniforme: 0x6a6a48 },
+    mundo: 1, locomocion: 'orugas', oxido: 9, franjas: true, carga: 0.55, rimFuerza: 0.8,
+    // oliva muy oscuro (no el oliva medio de antes): se separa del pasto y la tierra también en grises; borde de luz cálido fuerte
+    colores: { base: 0x4a5026, oscuro: 0x20231a, acento: 0xe0b040, luz: 0xff5a2a, uniforme: 0x6a6a48, rim: 0xffe6b0 },
     chasis(torso, M) {
       // casco en cuña (frente inclinado)
       const casco = roundedBox(1.7, 0.95, 1.5, 0.14, 3);
@@ -19,7 +20,14 @@ export function acorazado() {
       mesh(casco, M.placa, torso, [0, 0.45, 0]);
       // placas de blindaje atornilladas del lado de la cámara
       for (const [x, y] of [[-0.45, 0.42], [0.15, 0.42]]) mesh(roundedBox(0.52, 0.5, 0.06, 0.04, 2), M.placaLisa, torso, [x, y, -0.78]);
-      for (let i = 0; i < 8; i++) mesh(new THREE.SphereGeometry(0.03, 8, 6), M.metal, torso, [-0.7 + i * 0.16, 0.73, -0.81]).userData.noOutline = true;
+      for (let i = 0; i < 8; i++) mesh(new THREE.SphereGeometry(0.03, 8, 6), M.metal, torso, [-0.7 + i * 0.16, 0.7, -0.81]).userData.noOutline = true;
+      // franja de peligro amarilla y negra en la base del casco y moldura clara en el borde superior: recortan
+      // la silueta contra el pasto (también en escala de grises)
+      const fr = paintedTexture('zb_franja1', 128, (g, S) => { g.fillStyle = '#e8b832'; g.fillRect(0, 0, S, S); g.fillStyle = '#1c1812'; for (let x = -S; x < S * 2; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x + 16 + S, S); g.lineTo(x + S, S); g.fill(); } });
+      fr.wrapS = THREE.RepeatWrapping; fr.repeat.set(5, 1);
+      mesh(roundedBox(1.36, 0.13, 0.05, 0.03, 1), toon(0xffffff, { map: fr, rimStrength: 0.2 }), torso, [-0.12, 0.81, -0.78]);
+      const mMoldura = toon(0xd8c79a, { rim: 0xffffff, rimStrength: 0.5 });
+      mesh(roundedBox(1.5, 0.05, 0.06, 0.02, 1), mMoldura, torso, [-0.05, 0.12, -0.79]);
       // faro y rejilla
       mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 16), M.oscuro, torso, [0.58, 0.62, -0.5], [0, 0, Math.PI / 2 - 0.3]);
       mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 16), M.luz, torso, [0.64, 0.64, -0.5], [0, 0, Math.PI / 2 - 0.3]).userData.noOutline = true;
@@ -50,7 +58,7 @@ export function acorazado() {
       const canon = group(h, [0.25, -0.55, -0.05]);
       mesh(roundedBox(0.55, 0.42, 0.42, 0.1, 2), M.placaLisa, canon);
       const tubo = group(canon, [0, 0.05, 0]);
-      mesh(new THREE.CylinderGeometry(0.13, 0.16, 1.4, 18), M.base, tubo, [0.8, 0, 0], [0, 0, -Math.PI / 2]);
+      mesh(new THREE.CylinderGeometry(0.13, 0.16, 1.4, 18), toon(0x4a4f55, { rim: 0xffffff, rimStrength: 0.55 }), tubo, [0.8, 0, 0], [0, 0, -Math.PI / 2]); // caño pavonado
       for (const x of [0.45, 0.95]) mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 18), M.oscuro, tubo, [x, 0, 0], [0, 0, -Math.PI / 2]);
       mesh(roundedBox(0.2, 0.3, 0.38, 0.05, 2), M.oscuro, tubo, [1.55, 0, 0]); // freno de boca
       mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 14), toon(0x141414), tubo, [1.55, 0, 0], [0, 0, -Math.PI / 2]).userData.noOutline = true;
@@ -100,7 +108,7 @@ export function acorazado() {
 // martillo neumático en un brazo y bola de demolición con cadena en el otro; pluma con cuchara a la espalda y conos.
 export function demoledor() {
   return zombot({
-    mundo: 2, locomocion: 'piernas', franjas: true, oxido: 6,
+    mundo: 2, locomocion: 'piernas', franjas: true, oxido: 6, adelante: 0.35, // corrido hacia el tablero: la pluma no se sale de la pantalla
     pierna: { grosor: 1.1, pie: 'bota', flex: 0.4 }, // agachado como una máquina pesada
     colores: { base: 0xe0a92a, oscuro: 0x3a3632, acento: 0xd8d2c4, luz: 0xff8a20, uniforme: 0x4a5a78 },
     chasis(torso, M) {
@@ -182,15 +190,15 @@ export function demoledor() {
       // pluma de excavadora: sube desde la espalda hacia atrás y cuelga la cuchara detrás de la máquina.
       // Le da al Demoledor una silueta asimétrica de máquina de obra, distinta de los otros bípedos.
       const mAm = toon(0xe0a92a, { rim: 0xfff0c0, rimStrength: 0.4 });
-      const pluma = group(t, [-0.75, 0.75, 0.35], [0, 0, 0.45]);
-      mesh(roundedBox(0.26, 1.35, 0.24, 0.07, 2), mAm, pluma, [0, 0.66, 0]);
+      const pluma = group(t, [-0.7, 0.75, 0.35], [0, 0, 0.08]); // más corta y parada: no se va por arriba/derecha
+      mesh(roundedBox(0.26, 1.02, 0.24, 0.07, 2), mAm, pluma, [0, 0.5, 0]);
       mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 14), M.oscuro, pluma, null, [Math.PI / 2, 0, 0]);
-      mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.7, 10), M.metal, pluma, [0.18, 0.45, 0], [0, 0, -0.12]); // pistón
+      mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 10), M.metal, pluma, [0.18, 0.38, 0], [0, 0, -0.12]); // pistón
       mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 10), M.oscuro, pluma, [0.2, 0.2, 0], [0, 0, -0.12]);
-      const brazo = group(pluma, [0, 1.32, 0], [0, 0, 2.1]);
+      const brazo = group(pluma, [0, 1.0, 0], [0, 0, 2.6]);
       mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.28, 14), M.oscuro, brazo, null, [Math.PI / 2, 0, 0]);
-      mesh(roundedBox(0.18, 0.85, 0.17, 0.06, 2), mAm, brazo, [0, 0.42, 0]);
-      const cuch = group(brazo, [0, 0.86, 0], [0, 0, -0.5]);
+      mesh(roundedBox(0.18, 0.7, 0.17, 0.06, 2), mAm, brazo, [0, 0.35, 0]);
+      const cuch = group(brazo, [0, 0.72, 0], [0, 0, -0.5]);
       const cg = new THREE.CylinderGeometry(0.26, 0.26, 0.42, 14, 1, true, 0, Math.PI);
       const cm = mesh(cg, toon(0xc8901e, { side: THREE.DoubleSide, rim: 0xfff0c0, rimStrength: 0.4 }), cuch, [0.0, 0.18, 0], [Math.PI / 2, 0, -Math.PI / 2]);
       cm.userData.outlineThickness = 0.012;
@@ -205,7 +213,7 @@ export function demoledor() {
     anim(Z, accion, k, at, t) {
       Z.baliza.rotation.y = t * 5;
       // la cuchara se balancea; al invocar cava hacia abajo
-      Z.brazo.rotation.z = 2.1 + Math.sin(t * 1.3) * 0.05 + (accion === 'summon' ? k * 0.6 : 0);
+      Z.brazo.rotation.z = 2.6 + Math.sin(t * 1.3) * 0.05 + (accion === 'summon' ? k * 0.4 : 0);
       const pend = Z.armaA.pend;
       if (accion === 'shoot') {
         // barrido de la bola: se carga hacia atrás y la revolea hacia delante

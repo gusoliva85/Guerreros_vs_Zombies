@@ -66,7 +66,8 @@ function abrirOpciones(enPartida) {
     onCalidad: (v) => { calElegida = v; elegirCalidad(v); },
     onAudio: ({ music, sfx, mute }) => { volumes = { music, sfx }; mudo = mute; aplicarAudio(); guardarAudio(); },
     enPartida,
-    onTutorial: () => {
+    // en partida sólo se ofrece en el Día 1 (el tutorial explica ese nivel); desde el menú, siempre
+    onTutorial: enPartida && !(game && game.nivel && game.nivel.id === '1-1') ? null : () => {
       marcarTutorial(false);
       if (enPartida) { hud.closeScreen('pausa'); game.paused = false; iniciarTutorial(); return; }
       hud.closeScreen('menu'); audio.unlock();
@@ -170,13 +171,37 @@ function menuScene() {
 let actual = null; // { nivel, soldados }
 let mundoIdx = 0;
 const mundoDesbloqueado = (i) => i === 0 || progreso.siguiente(MUNDOS[i - 1].id) >= MUNDOS[i - 1].niveles.length || location.search.includes('todo');
-function showMapa() {
+// Detrás del mapa se ve el escenario del mundo elegido. Armarlo cuesta (sobre todo en el celular):
+// se espera a que el jugador deje de pasar mundos con las flechas antes de reconstruirlo.
+let tEscenaMapa = 0;
+function escenaDelMapa(mundo, demora) {
+  clearTimeout(tEscenaMapa);
+  const aplicar = () => {
+    if (game || !hudRoot.querySelector('#mapa:not(.oculta)')) return; // ya se fue del mapa
+    const tema = TEMAS[mundo.id - 1] || 'trinchera';
+    if (field && field.tema === tema) return;
+    clearDecor(); // los personajes del menú son de la trinchera (al volver al menú, menuScene los repone)
+    ponerCampo(tema);
+    aplicarAmbiente(stage, mundo.ambiente || 'dia');
+    nieblaDelCampo();
+  };
+  if (demora) tEscenaMapa = setTimeout(aplicar, demora); else aplicar();
+}
+// Enemigos que de verdad aparecen en el nivel (las oleadas, no sólo el pool: p. ej. el recluta de relleno).
+function zombisDelNivel(nivel) {
+  const vistos = new Set();
+  for (const o of nivel.oleadas || []) for (const id of (Array.isArray(o) ? o : o.zombis) || []) vistos.add(id);
+  const orden = [...(nivel.pool || []).filter((id) => vistos.has(id)), ...[...vistos].filter((id) => !(nivel.pool || []).includes(id))];
+  return orden.length ? orden : nivel.pool;
+}
+
+function showMapa(cambioDeMundo = false) {
   while (mundoIdx > 0 && !mundoDesbloqueado(mundoIdx)) mundoIdx--;
   const mundo = MUNDOS[mundoIdx];
   hud.showBank(false);
   hud.showMapa(mundo, progreso, {
-    onPrev: mundoIdx > 0 ? () => { mundoIdx--; showMapa(); } : null,
-    onNext: mundoIdx < MUNDOS.length - 1 && mundoDesbloqueado(mundoIdx + 1) ? () => { mundoIdx++; showMapa(); } : null,
+    onPrev: mundoIdx > 0 ? () => { audio.sfx('tarjeta'); mundoIdx--; showMapa(true); } : null,
+    onNext: mundoIdx < MUNDOS.length - 1 && mundoDesbloqueado(mundoIdx + 1) ? () => { audio.sfx('tarjeta'); mundoIdx++; showMapa(true); } : null,
     onBack: () => showMenu(),
     onPick: (idx) => {
       audio.sfx('boton');
@@ -184,9 +209,10 @@ function showMapa() {
       const disponibles = progreso.datos.desbloqueados.filter((id) => SOLDADOS[id]);
       const lanzar = (soldados) => { actual = { nivel, soldados }; startGame(true); };
       if (disponibles.length <= nivel.espacios) lanzar(disponibles);
-      else hud.showSeleccion({ disponibles, espacios: nivel.espacios, zombis: nivel.pool, nombre: nivel.nombre, onConfirm: lanzar, onBack: showMapa });
+      else hud.showSeleccion({ disponibles, espacios: nivel.espacios, zombis: zombisDelNivel(nivel), nombre: nivel.nombre, onConfirm: lanzar, onBack: () => showMapa() });
     },
   });
+  escenaDelMapa(mundo, cambioDeMundo ? (CALIDAD.ligero ? 650 : 300) : 0);
 }
 
 async function startGame(cinematic) {
@@ -229,9 +255,13 @@ async function startGame(cinematic) {
   audio.sfx('primera_oleada', { volume: 0.5 });
   await hud.banner('¡PREPARADOS!', 'listo', 0.7);
   await hud.banner('¡LISTOS!', 'listo', 0.7);
-  hud.banner('¡A LA TRINCHERA!', '', 1.0);
+  const cartel = hud.banner('¡A LA TRINCHERA!', '', 1.0);
   game.begin();
-  if (nivel.id === '1-1' && (tutoForzado || !tutorialVisto())) iniciarTutorial();
+  // el tutorial arranca cuando se va el cartel (no encima)
+  if (nivel.id === '1-1' && (tutoForzado || !tutorialVisto())) {
+    const g = game;
+    cartel.then(() => { if (game === g && g.state === 'playing' && !tutorial) iniciarTutorial(); });
+  }
   tutoForzado = false;
 }
 
@@ -254,7 +284,7 @@ hud.onEnd = (what) => {
 
 function togglePause() {
   if (!game || game.state !== 'playing') return;
-  if (game.paused) { if (hudRoot.querySelector('#opciones-p')) { hud.closeScreen('opciones-p'); return; } game.paused = false; hud.closeScreen('pausa'); return; }
+  if (game.paused) { if (hudRoot.querySelector('#opciones-p:not(.oculta)')) { hud.closeScreen('opciones-p'); return; } game.paused = false; hud.closeScreen('pausa'); return; }
   game.paused = true;
   hud.showPause({
     onOpciones: () => abrirOpciones(true),
@@ -336,7 +366,8 @@ window.__gvz = { stage, calidad: { nombre: CALIDAD_NOMBRE, elegida: CALIDAD_ELEG
   /** tools/retratos.mjs: genera todos los retratos. */
   generarRetratos: () => makeThumbs(LISTA_RETRATOS(), 'image/webp', 0.88),
   /** Pruebas: jugar un nivel directamente. */
-  jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false) { hud.closeScreen('menu'); hud.closeScreen('mapa'); actual = { nivel: construirNivel(mundo, idx), soldados }; return startGame(cine); },
+  jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false) {
+    for (const p of ['menu', 'mapa', 'seleccion', 'fin', 'pausa', 'opciones-p', 'premio']) hud.closeScreen(p); actual = { nivel: construirNivel(mundo, idx), soldados }; return startGame(cine); },
   startGame(cine = false) { if (!actual) actual = { nivel: construirNivel(1, 3), soldados: ['cocinero', 'pistolero', 'ametrallador', 'mortero', 'bazuca', 'sacos', 'dinamitero', 'mina'] }; return startGame(cine); },
 };
 

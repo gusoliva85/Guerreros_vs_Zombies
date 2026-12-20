@@ -17,11 +17,12 @@ const GradeShader = {
       c.rgb*=clamp(v,0.0,1.0); gl_FragColor=c; }`,
 };
 
-export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4, ligero = false, sombras = true } = {}) {
+export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, samples = 4, ligero = false, sombras = true, presupuestoPx = 2.4e6, msaa = true } = {}) {
   // En celulares: sin preserveDrawingBuffer (copia extra del cuadro en cada frame) y sin pedir la GPU "potente",
   // que en algunos teléfonos fuerza modos que el sistema termina cortando.
   const renderer = new THREE.WebGLRenderer({
-    antialias: false, powerPreference: ligero ? 'default' : 'high-performance', preserveDrawingBuffer: !ligero,
+    // Celular: MSAA del lienzo (en las GPU de celular, que dibujan por mosaicos, cuesta casi nada). PC: el MSAA lo hace el composer.
+    antialias: ligero && msaa, powerPreference: ligero ? 'default' : 'high-performance', preserveDrawingBuffer: !ligero,
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, pixelRatioCap));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -55,7 +56,7 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
   scene.add(rim);
 
   const size = new THREE.Vector2();
-  if (ligero) return stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size });
+  if (ligero) return stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size, pixelRatioCap, presupuestoPx });
   // Búfer HDR (half float) sólo si la GPU puede dibujar en él; si no, 8 bits (el bloom se ve algo más suave).
   const gl = renderer.getContext();
   const hdr = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
@@ -95,13 +96,31 @@ export function createStage(container, { shadowSize = 2048, pixelRatioCap = 2, s
  * sin EffectComposer: ni búfer HDR, ni cadena de bloom (≈10 texturas intermedias), ni pasadas extra.
  * La viñeta se imita con una capa CSS (no cuesta GPU de WebGL).
  */
-function stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size }) {
+function stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size, pixelRatioCap, presupuestoPx }) {
   const vin = document.createElement('div');
   vin.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,0.28) 100%)';
   container.appendChild(vin);
+  // ---- Resolución dinámica ----
+  // Techo: la densidad de la pantalla, el tope de la calidad y un presupuesto de píxeles (memoria de la GPU).
+  // Arranca donde quedó la vez anterior (o 1.5×) y se ajusta en pasos de 0.25 según los cuadros por segundo.
+  const LS = 'gvz-pr';
+  let w = 1, h = 1, pr = 1, prTecho = 1;
+  try { pr = parseFloat(localStorage.getItem(LS)) || 1.5; } catch { pr = 1.5; }
+  // ?pr=2 en la dirección fija la resolución (pruebas y comparaciones): sin ajuste dinámico.
+  const prFijo = parseFloat(new URLSearchParams(location.search).get('pr')) || 0;
+  if (prFijo) pr = prFijo;
+  const techo = () => prFijo || Math.max(1, Math.min(window.devicePixelRatio || 1, pixelRatioCap, Math.sqrt(presupuestoPx / Math.max(1, w * h))));
+  function aplicar(nuevo) {
+    pr = Math.max(1, Math.floor(Math.min(prTecho, nuevo) * 4 + 1e-6) / 4); // hacia abajo: nunca pasa el presupuesto
+    if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); }
+  }
   function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
+    const nw = container.clientWidth || window.innerWidth, nh = container.clientHeight || window.innerHeight;
+    if (nw === w && nh === h) return; // la barra de Safari dispara resize sin cambiar nada: no realocar el lienzo
+    w = nw; h = nh;
+    prTecho = techo();
+    pr = Math.min(pr, prTecho);
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     renderer.domElement.style.width = w + 'px';
     renderer.domElement.style.height = h + 'px';
@@ -111,10 +130,32 @@ function stageLigero(renderer, container, scene, camera, { sun, hemi, rim, size 
   }
   window.addEventListener('resize', resize);
   resize();
+  let tPrev = 0, acum = 0, cuadros = 0, bloqueoSubida = 0, subidas = 0, fpsAntesBajada = 0, noBajar = false;
+  const reiniciar = () => { tPrev = 0; acum = 0; cuadros = 0; };
+  document.addEventListener('visibilitychange', reiniciar);
+  function medir() {
+    const t = performance.now();
+    const dt = tPrev ? t - tPrev : 0; tPrev = t;
+    // Tirones (compilar shaders, entrar a un nivel, pestaña oculta): no cuentan como lentitud sostenida.
+    if (prFijo || !dt || dt > 100 || document.hidden) return;
+    acum += dt; cuadros++;
+    if (acum < 2000) return;
+    const fps = (cuadros * 1000) / acum; acum = 0; cuadros = 0;
+    if (fpsAntesBajada) {
+      // Si bajar la resolución no mejoró nada, el límite es otro (p. ej. ahorro de batería a 30 cuadros): se deshace y no se baja más.
+      if (fps < fpsAntesBajada * 1.1) { noBajar = true; aplicar(pr + 0.25); guardar(); }
+      fpsAntesBajada = 0; return;
+    }
+    if (fps < 42 && pr > 1 && !noBajar) { fpsAntesBajada = fps; aplicar(pr - 0.25); bloqueoSubida = t + 20000; guardar(); }
+    else if (fps > 56 && pr < prTecho && t > bloqueoSubida && subidas < 4) { subidas++; aplicar(pr + 0.25); bloqueoSubida = t + 6000; guardar(); }
+  }
+  function guardar() { try { localStorage.setItem(LS, String(pr)); } catch { /* sin almacenamiento */ } }
   return {
     renderer, scene, camera, composer: null, sun, hemi, rim, size, resize, ligero: true,
     bloom: { strength: 0 }, grade: null, // ambiente.js ajusta bloom.strength: acá no tiene efecto
-    render() { renderer.render(scene, camera); },
+    render() { medir(); renderer.render(scene, camera); },
+    get pixelRatio() { return pr; },
+    pausarMedicion: reiniciar,
     aimSun(x, y, z) { sun.target.position.set(x, y, z); sun.position.set(x - 6, y + 14, z + 10); },
   };
 }

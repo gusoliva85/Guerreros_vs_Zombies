@@ -95,21 +95,54 @@ export class HUD {
     const s = this._screen('seleccion', `
       <button class="btn-grande sec btn-volver" id="volver">◀ Mapa</button>
       <div class="mapa-titulo cartoon" style="margin-bottom:14px">${nombre}</div>
-      <div class="sel-cont"><div class="sel-panel"><h3>Elegí tus tropas (${espacios} lugares)</h3><div class="sel-slots"></div><div class="sel-grid"></div>
-        <div class="sel-pie"><button class="btn-grande" id="ir" disabled>¡AL FRENTE!</button></div></div>
+      <div class="sel-cont"><div class="sel-panel"><h3>Elegí tus tropas (${espacios} lugares)</h3><div class="sel-slots"></div><div class="sel-grid-wrap"><div class="sel-grid"></div><div class="sel-mas">▼ hay más soldados ▼</div></div>
+        <div class="sel-pie"><div class="sel-info"></div><button class="btn-grande" id="ir" disabled>¡AL FRENTE!</button></div></div>
       <div class="sel-panel sel-zombis"><h3>Enemigos detectados</h3><div class="lista">${zombis.map((z) => `<div class="zcard"><div style="background-image:url(${this.thumbs['z_' + z]})"></div>${ZOMBIS[z].nombre}</div>`).join('')}</div></div></div>`);
     const slots = s.querySelector('.sel-slots'), grid = s.querySelector('.sel-grid'), ir = s.querySelector('#ir');
+    const wrap = s.querySelector('.sel-grid-wrap'), info = s.querySelector('.sel-info');
     const max = Math.min(espacios, disponibles.length);
+    const ayuda = () => {
+      const tactil = document.documentElement.classList.contains('movil');
+      const n = elegidos.length;
+      info.innerHTML = n === 0 ? `<span class="ayuda">${tactil ? 'Tocá' : 'Elegí'} un soldado para sumarlo a tu mazo.</span>`
+        : n < max ? `<span class="ayuda">Llevás ${n} de ${max}. Podés salir así, pero con más lugares llenos es más fácil.</span>`
+        : `<span class="ayuda">¡Mazo completo! ${tactil ? 'Tocá' : 'Clic en'} un elegido para sacarlo.</span>`;
+    };
+    const describir = (id) => { const d = SOLDADOS[id]; info.innerHTML = `<b>${d.nombre}</b> <span class="rol">${d.rol} · ${d.coste} raciones</span><br>${d.desc}`; };
+    // descripción en la barra de abajo (no un globito que tape el botón): al pasar el mouse o al tocar
+    const conInfo = (el) => {
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') describir(el.dataset.id); });
+      el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') ayuda(); });
+    };
+    // la grilla usa el ancho disponible (más columnas = menos filas que deslizar)
+    const columnas = () => {
+      const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+      const zw = s.querySelector('.sel-zombis').offsetWidth || 260;
+      const libre = (window.innerWidth / k) * 0.96 - zw - 22 - 70;
+      const cols = Math.max(5, Math.min(12, Math.floor((libre + 10) / 98), Math.max(espacios, Math.ceil(disponibles.length / 2))));
+      grid.style.setProperty('--cols', cols);
+    };
+    const hayMas = () => wrap.classList.toggle('hay-mas', grid.scrollTop + grid.clientHeight < grid.scrollHeight - 6);
+    grid.addEventListener('scroll', hayMas, { passive: true });
+    const alCambiar = () => { if (!s.isConnected) return window.removeEventListener('resize', alCambiar); columnas(); hayMas(); };
+    window.addEventListener('resize', alCambiar);
     const render = () => {
       slots.innerHTML = elegidos.map((id) => this._cardHtml(id)).join('') + '<div class="sel-slot"></div>'.repeat(Math.max(0, espacios - elegidos.length));
       grid.innerHTML = disponibles.map((id) => this._cardHtml(id, elegidos.includes(id) ? 'usada' : '')).join('');
-      slots.querySelectorAll('.tarjeta').forEach((el) => { this._tip(el, el.dataset.id); el.addEventListener('click', () => { elegidos.splice(elegidos.indexOf(el.dataset.id), 1); this.onSfx && this.onSfx('tarjeta'); render(); }); });
-      grid.querySelectorAll('.tarjeta').forEach((el) => { this._tip(el, el.dataset.id); el.addEventListener('click', () => { if (elegidos.length < espacios && !elegidos.includes(el.dataset.id)) { elegidos.push(el.dataset.id); this.onSfx && this.onSfx('tarjeta'); render(); } }); });
-      ir.disabled = elegidos.length < max;
-      // (en táctil la descripción recién tocada se deja visible unos segundos)
-      if (!(performance.now() - (this._tipFijo || -1e9) < 600)) this.el('#tooltip').classList.remove('on');
+      slots.querySelectorAll('.tarjeta').forEach((el) => { conInfo(el); el.addEventListener('click', () => { elegidos.splice(elegidos.indexOf(el.dataset.id), 1); this.onSfx && this.onSfx('tarjeta'); render(); ayuda(); }); });
+      grid.querySelectorAll('.tarjeta').forEach((el) => { conInfo(el); el.addEventListener('click', () => {
+        const id = el.dataset.id;
+        if (elegidos.length < espacios && !elegidos.includes(id)) { elegidos.push(id); this.onSfx && this.onSfx('tarjeta'); render(); }
+        describir(id); // en táctil, tocar también muestra quién es
+      }); });
+      // se puede salir con menos soldados que lugares (al menos uno)
+      ir.disabled = elegidos.length === 0;
+      ir.textContent = elegidos.length && elegidos.length < max ? `¡AL FRENTE! (${elegidos.length}/${max})` : '¡AL FRENTE!';
+      hayMas();
     };
-    render();
+    this.el('#tooltip').classList.remove('on');
+    columnas(); render(); ayuda();
+    requestAnimationFrame(hayMas);
     ir.addEventListener('click', () => { this.closeScreen('seleccion'); onConfirm([...elegidos]); });
     s.querySelector('#volver').addEventListener('click', () => { this.closeScreen('seleccion'); onBack(); });
   }
@@ -207,7 +240,9 @@ export class HUD {
     this.el('#pantallas').appendChild(s);
     return s;
   }
-  closeScreen(id) { const s = this.root.querySelector('#' + id); if (s) { s.classList.add('oculta'); setTimeout(() => s.remove(), 500); } }
+  // cierra la pantalla abierta con ese id (las que ya se están yendo quedan unos ms en el DOM con el mismo id:
+  // no hay que confundirlas, si no un toque rápido deja una pantalla vieja abierta encima)
+  closeScreen(id) { for (const s of this.root.querySelectorAll(`#${id}:not(.oculta)`)) { s.classList.add('oculta'); setTimeout(() => s.remove(), 500); } }
 
   showMenu(onPlay, onOpciones) {
     const s = this._screen('menu', `
@@ -234,21 +269,22 @@ export class HUD {
    * calidad: { elegida, actual, forzada, degradada }  audio: { music, sfx, mute }
    */
   showOpciones({ calidad, audio, onCalidad, onAudio, onTutorial, enPartida = false, onBack }) {
-    if (this.root.querySelector('#opciones-p')) return;
+    if (this.root.querySelector('#opciones-p:not(.oculta)')) return;
     const NOMBRES = { auto: 'Auto', alta: 'Alta (PC)', celular: 'Celular', minima: 'Mínima' };
-    const inicial = calidad.elegida, alArrancar = calidad.arranque ?? calidad.elegida;
+    const inicial = calidad.forzada || calidad.elegida, alArrancar = calidad.forzada || (calidad.arranque ?? calidad.elegida);
+    const bloq = calidad.forzada ? ' disabled' : '';
     const nota = () => {
-      if (calidad.forzada) return `Forzado por el enlace: <b>${NOMBRES[calidad.forzada]}</b>.`;
+      if (calidad.forzada) return `🔒 Forzado por el enlace (?calidad=): <b>${NOMBRES[calidad.forzada]}</b>. Sacalo de la dirección para elegir.`;
       if (calidad.degradada) return `⚠ Tu equipo se trabó: ahora corre en <b>Mínima</b> por seguridad.`;
       return `Ahora: <b>${NOMBRES[calidad.actual]}</b>${alArrancar === 'auto' ? ' (automática)' : ''}`;
     };
     const s = this._screen('opciones-p', `<div class="panel opciones"><h2 class="cartoon">OPCIONES</h2>
       <div class="op-cols">
         <div class="op-sec"><h3>Gráficos</h3>
-          <div class="op-seg" role="radiogroup">${Object.keys(NOMBRES).map((k) => `<button data-v="${k}" role="radio" class="${k === inicial ? 'on' : ''}">${NOMBRES[k]}</button>`).join('')}</div>
+          <div class="op-seg" role="radiogroup">${Object.keys(NOMBRES).map((k) => `<button data-v="${k}" role="radio" aria-checked="${k === inicial}" class="${k === inicial ? 'on' : ''}"${bloq}>${NOMBRES[k]}</button>`).join('')}</div>
           <div class="op-nota">${nota()}</div>
           <div class="op-reinicio" ${inicial === alArrancar ? 'hidden' : ''}><span>Se aplica al reiniciar.${enPartida ? '<br><small>(perdés esta partida)</small>' : ''}</span><button class="btn-chico" id="recargar">↻ Reiniciar ahora</button></div>
-          <h3 class="op-h-tuto">Tutorial</h3><button class="btn-chico" id="tuto">🎖 Ver el tutorial</button>
+          <h3 class="op-h-tuto">Tutorial</h3>${onTutorial ? '<button class="btn-chico" id="tuto">🎖 Ver el tutorial</button>' : '<div class="op-nota">Se puede repetir desde el menú o en el Día 1 del Mundo 1.</div>'}
         </div>
         <div class="op-sec"><h3>Sonido</h3>
           <label>Música <input type="range" min="0" max="1" step="0.05" value="${audio.music}" id="op-vm"><span class="op-val" id="op-vm-v"></span></label>
@@ -265,13 +301,14 @@ export class HUD {
     $('#op-vm').addEventListener('input', enviar); $('#op-vs').addEventListener('input', enviar);
     $('#op-mute').addEventListener('click', () => { const b = $('#op-mute'); b.classList.toggle('on'); b.setAttribute('aria-checked', mute()); enviar(); this.onSfx && this.onSfx('boton'); });
     s.querySelectorAll('.op-seg button').forEach((b) => b.addEventListener('click', () => {
+      if (calidad.forzada) return;
       s.querySelectorAll('.op-seg button').forEach((x) => x.classList.toggle('on', x === b));
       calidad.elegida = b.dataset.v; onCalidad(b.dataset.v);
       $('.op-reinicio').hidden = b.dataset.v === alArrancar;
       this.onSfx && this.onSfx('tarjeta');
     }));
     $('#recargar').addEventListener('click', () => location.reload());
-    $('#tuto').addEventListener('click', () => { this.closeScreen('opciones-p'); onTutorial(); });
+    if (onTutorial) $('#tuto').addEventListener('click', () => { this.closeScreen('opciones-p'); onTutorial(); });
     $('#op-listo').addEventListener('click', () => { this.onSfx && this.onSfx('boton'); this.closeScreen('opciones-p'); onBack && onBack(); });
   }
 

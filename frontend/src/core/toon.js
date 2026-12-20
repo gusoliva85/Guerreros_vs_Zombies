@@ -224,7 +224,8 @@ export function camoTexture(colors = ['#6b7a3a', '#4f5c2a', '#8a8d4f', '#3b3f22'
 // En celulares las texturas pintadas se hacen más chicas (menos memoria de video). En PC, escala 1.
 let TEX_ESCALA = 1, ANISO = 8;
 /** Escala de las texturas procedurales creadas desde ahora (1 = original). */
-export function setEscalaTexturas(k) { TEX_ESCALA = k; ANISO = k < 1 ? 1 : 8; }
+// Filtrado anisotrópico 4× en celular: el piso inclinado no se ve borroneado.
+export function setEscalaTexturas(k) { TEX_ESCALA = k; ANISO = k < 1 ? 4 : 8; }
 const tamTex = (n) => (TEX_ESCALA >= 1 ? n : Math.max(16, Math.round(n * TEX_ESCALA)));
 
 export function paintedTexture(key, size, paint, { repeat = false, srgb = true } = {}) {

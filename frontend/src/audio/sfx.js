@@ -53,6 +53,15 @@ export const SFX = {
     return burst(v, { kind: 'brown', t0: 0.02, a: 0.02, d: 0.35, peak: 0.25, filters: [{ type: 'lowpass', f: 500 }], pan, rev: 0.5 }).end;
   } },
 
+  // cohete del jefe / bazuca grande: encendido + silbido de propulsión que sube
+  cohete: { gain: 0.8, max: 3, gap: 0.05, fn(v, o) {
+    const pan = o.pan;
+    burst(v, { kind: 'white', a: 0.001, d: 0.04, peak: 0.5, filters: [{ type: 'highpass', f: 1800 }], pan });
+    tone(v, { f: 140, f2: 55, glide: 0.25, a: 0.003, d: 0.3, peak: 0.7, pan });
+    burst(v, { kind: 'pink', a: 0.02, hold: 0.15, d: 0.4, peak: 0.6, filters: [{ type: 'bandpass', f: 700, f2: 2600, glide: 0.5, Q: 1.4 }], pan, rev: 0.35 });
+    return burst(v, { kind: 'brown', t0: 0.03, a: 0.03, d: 0.5, peak: 0.35, filters: [{ type: 'lowpass', f: 900, f2: 300, glide: 0.5 }], pan, rev: 0.5 }).end;
+  } },
+
   mortero_silbido: { max: 4, fn(v, o) {
     const pan = o.pan;
     const d = 0.8;

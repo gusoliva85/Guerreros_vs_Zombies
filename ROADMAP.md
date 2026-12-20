@@ -39,11 +39,17 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - [x] Balance (bots `tools/bot_balance.mjs` y `tools/bot_duelo.mjs`): tiradores +20-25 % de daño, primera oleada a los 25 s, rampa más suave, mundos avanzados ×(1−0.02·(mundo−1)), jefes ×0.9, 2-5 sin globo, jetpack más lento. El 1-9 pasó de perderse a ganarse.
 - [x] Bugs: el Mundo 7 tiraba error de tinte (materiales clonados), y el mini-tanque no arrancaba contra el jetpack.
 
+**Hecho (20/12):**
+- [x] Celular nítido: suavizado de bordes, resolución dinámica (1.5×→2× si va fluido, baja sola si no; `?pr=` la fija), texturas 3/4, filtrado anisotrópico. Tras una caída en mínima → modo "segura" (1×, sin suavizado), sin bucles de caídas.
+- [x] Auditoría QA completa (PC + celular) y sus 19 arreglos: botones ≥44 px y textos ≥12 px en el celular, mapa sin nodos encimados y con el escenario de cada mundo, selección de tropas con descripción y aviso de "hay más", se puede arrancar con menos soldados, tutorial después del cartel, carteles de evento más chicos, barra del jefe con estilo, sonido `cohete`.
+- [x] Jefes: Dragón y Demoledor ya no se salen de pantalla, Acorazado se despega del pasto, Escorpión con latigazo de cola al disparar.
+- [x] Balance ronda 2: el bot gana todos los jefes al menos una vez (21/45, antes 3/45) gastando tanques; 9-9 ganable; groupies 0.38; jefes con menos vida e invocaciones; oleadas que salían vacías arregladas; el campo limpio ya no adelanta la oleada en las 3 primeras y nunca a menos de 8 s.
+- [x] La vista previa de enemigos muestra los zombis reales de las oleadas.
+
 **Pendiente:**
-- El bot no les gana a los jefes Zombot (vida 6000+1500·mundo en game.js): probar con jugador real y ajustar.
-- 9-9: las groupies llegan muy temprano; si se confirma difícil, bajar su velocidad a ~0.38.
-- Con el mini-tanque ya arreglado, se puede subir el jetpack a ~0.55.
-- Detalles finos de jefes: el ala del Dragón y el brazo del Demoledor rozan el borde derecho; el Acorazado oliva se confunde un poco con el pasto.
+- Probar los jefes con jugador real (el bot no masifica ametralladoras; un humano debería ganar con más margen).
+- Jetpack: se dejó en 0.45 (a 0.5 ya rompía 5-2 y 5-5).
+- El cartel "♪ BALADA ♪" puede tapar ~2 s una cabeza de la fila de arriba.
 - **Selector de dificultad (a analizar con el usuario):** hoy el juego se siente "normal/difícil" y en los niveles avanzados no es apto para cualquiera. Propuesta: Fácil / Normal / Difícil como multiplicadores sobre la base (vida y velocidad de zombis, tiempo antes de la 1.ª oleada, raciones iniciales y por cocinero, densidad de oleadas), elegible en Opciones y al empezar, guardada con el progreso. Normal = base más amable; Difícil ≈ lo actual.
   - Tabla propuesta (multiplicadores sobre Normal):
     | Perilla | Fácil | Normal | Difícil |

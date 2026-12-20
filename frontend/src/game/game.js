@@ -253,7 +253,7 @@ export class Game {
     const alto = new THREE.Box3().setFromObject(model.root).getSize(new THREE.Vector3()).y || 3;
     model.root.position.set(10.4 + JEFE_DX, 0, 2); model.root.rotation.y = Math.PI + 0.5; model.root.scale.setScalar(Math.min(0.76, 3.0 / alto));
     this.world.add(model.root); model.play('walk');
-    const max = 6000 + mundo * 1500;
+    const max = 5000 + mundo * 1000;
     this.jefe = { nombre: nombres[mundo - 1] || 'Zombot', mundo, hp: max, max, model, mats: collectMaterials(model.root), x: 10.4, ataqueT: 5, flash: 0, segs: [], muerto: false };
     for (let r = 0; r < GRID.rows; r++) {
       const z = this._spawnZombie('zombot_seg', r, 9.05);
@@ -263,12 +263,10 @@ export class Game {
     this.hud.banner(`¡CUIDADO! ¡${this.jefe.nombre.toUpperCase()}!`, 'masiva', 3);
     this.sfx('oleada'); this.audio.music('oleada'); this.vfx.shake = Math.max(this.vfx.shake, 0.3);
     const bar = document.createElement('div'); bar.id = 'jefe-barra';
-    bar.innerHTML = `<div class="jb-nombre">${this.jefe.nombre}</div><div class="jb-fondo"><div class="jb-vida"></div></div>`;
-    Object.assign(bar.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', width: '46vw', zIndex: 20, pointerEvents: 'none', textAlign: 'center', fontFamily: 'var(--f-titulo)' });
-    bar.querySelector('.jb-nombre').style.cssText = 'color:#fff;font-size:22px;font-weight:900;letter-spacing:1px;-webkit-text-stroke:1.5px #3a1010;text-shadow:0 3px 0 #3a1010;margin-bottom:4px';
-    bar.querySelector('.jb-fondo').style.cssText = 'height:18px;border-radius:10px;background:#2a1414;border:3px solid #3a1010;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.35)';
-    bar.querySelector('.jb-vida').style.cssText = 'height:100%;width:100%;background:linear-gradient(#ff7a5a,#d0302a);transition:width .15s';
-    document.body.appendChild(bar); this.jefeBarra = bar;
+    // estilo en ui/hud.css; va dentro del HUD (escalado), debajo de las pantallas de pausa/fin
+    bar.innerHTML = `<div class="jb-nombre cartoon">${this.jefe.nombre}</div><div class="jb-fondo"><div class="jb-vida"></div></div>`;
+    const hudRoot = this.hud.root || document.body;
+    hudRoot.insertBefore(bar, hudRoot.querySelector('#pantallas')); this.jefeBarra = bar;
   }
   _danarJefe(dmg, r) {
     const j = this.jefe; if (!j || j.muerto) return;
@@ -290,7 +288,7 @@ export class Game {
     }
     if (this.state !== 'playing' || j.x > 9.3) return;
     j.ataqueT -= dt; if (j.ataqueT > 0) return;
-    j.ataqueT = R(6, 9) * (j.hp < j.max * 0.4 ? 0.7 : 1);
+    j.ataqueT = R(8, 11) * (j.hp < j.max * 0.4 ? 0.75 : 1);
     const ops = ['invocar', 'misil', 'tema'];
     this._ataqueJefe(ops[Math.floor(Math.random() * ops.length)]);
   }
@@ -299,7 +297,7 @@ export class Game {
     if (tipo === 'invocar') {
       j.model.play('summon');
       const pool = (this.nivel.pool || ['recluta']).filter((id) => !ZOMBIS[id].grande && ZOMBIS[id].velocidad > 0);
-      const n = 2 + (j.hp < j.max * 0.5 ? 1 : 0);
+      const n = 1 + (j.hp < j.max * 0.5 ? 1 : 0);
       // Aviso: anillos verdes en las casillas donde van a caer, antes de que lleguen.
       const destinos = [];
       for (let i = 0; i < n; i++) destinos.push({ r: Math.floor(Math.random() * GRID.rows), x1: R(7.2, 8.3) });
@@ -339,9 +337,9 @@ export class Game {
       if (mundo === 7) { this._haz(desde, hasta, 0xbfeaff, 0.12); for (const s of enFila()) this._congelarSoldado(s, 10); }
       else if (mundo === 8) {
         const ops = this.soldiers.filter((s) => s.id !== 'pollo' && !s.def.agua);
-        for (let i = 0; i < 2 && ops.length; i++) { const s = ops.splice(Math.floor(Math.random() * ops.length), 1)[0]; const { c: cc, r: rr } = s; this._rayo(desde, new THREE.Vector3(s.x, 0.6, s.r)); this._removeSoldier(s, true); this._placeSoldier('pollo', cc, rr); }
+        for (let i = 0; i < 1 && ops.length; i++) { const s = ops.splice(Math.floor(Math.random() * ops.length), 1)[0]; const { c: cc, r: rr } = s; this._rayo(desde, new THREE.Vector3(s.x, 0.6, s.r)); this._removeSoldier(s, true); this._placeSoldier('pollo', cc, rr); }
       } else if (mundo === 9) { for (const s of this.soldiers) if (Math.abs(s.r - r) <= 1) { s.aturdidoT = 3; setTint(s.mats, 0xffe070, 0.35); } for (let k = 0; k < 5; k++) this.vfx.ring(_v.set(9 - k * 2, 0.6, r), 1.5, 0xff4060); }
-      else if (mundo === 3 && this.tumbas.length) { for (const t of this.tumbas.slice(0, 4)) { const n = this._spawnZombie('recluta', t.r, t.x - 0.1); n.surgir = 0.9; n.model.root.position.y = -0.9; this.vfx.dust(_v.set(t.x, 0, t.r), 12, 1.1); } }
+      else if (mundo === 3 && this.tumbas.length) { for (const t of this.tumbas.slice(0, 2)) { const n = this._spawnZombie('recluta', t.r, t.x - 0.1); n.surgir = 0.9; n.model.root.position.y = -0.9; this.vfx.dust(_v.set(t.x, 0, t.r), 12, 1.1); } }
       else {
         const col = [0xff6a20, 0xff8040, 0x9fff70, 0xffb040, 0xff3060, 0x60c0ff, 0xbfeaff, 0xff6a20, 0xff4060][mundo - 1];
         this._haz(desde, hasta, col, 0.14);
@@ -1113,9 +1111,10 @@ export class Game {
       return;
     }
     w.timer -= dt;
-    // acelera la siguiente oleada si el campo está casi limpio
+    // acelera la siguiente oleada si el campo quedó limpio, pero sin robarle al jugador el tiempo de armarse:
+    // en las primeras 3 oleadas no se adelanta nada, y después como mucho se recorta la espera a 8 s.
     const vivos = this.zombies.filter((z) => !z.dying).length;
-    if (w.idx > 0 && vivos === 0 && w.timer > 4 && !w.announcing) w.timer = 4;
+    if (w.idx >= 3 && vivos === 0 && w.timer > 8 && !w.announcing) w.timer = 8;
     if (w.timer <= 0 && !w.announcing) {
       const def = this.nivel.oleadas[w.idx];
       const masiva = !Array.isArray(def) && def.masiva;

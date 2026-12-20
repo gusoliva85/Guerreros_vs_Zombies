@@ -609,7 +609,7 @@ export const ZOMBIS = {
     desc: 'Tanta laca en el pelo que funciona como casco de acero.' },
   breakdance: { tipo: 'breakdance', nombre: 'Zombi Breakdancer', vida: 300, armadura: 0, armaduraTipo: null, velocidad: 0.24, mordisco: 100,
     desc: 'Gira sobre la cabeza y se desliza por encima de tu primer soldado.' },
-  groupie:    { nombre: 'Zombi Groupie', vida: 150, armadura: 0, armaduraTipo: null, velocidad: 0.45, mordisco: 80,
+  groupie:    { nombre: 'Zombi Groupie', vida: 150, armadura: 0, armaduraTipo: null, velocidad: 0.38, mordisco: 80,
     desc: 'Corre desesperada a pedir un autógrafo. Frágil pero muy rápida.' },
   estrella_rock: { tipo: 'estrella_rock', nombre: 'Zombi Estrella de Rock', vida: 2500, armadura: 0, armaduraTipo: null, velocidad: 0.16, mordisco: 120, grande: true,
     desc: 'Un acorde de su guitarra eléctrica deja aturdidos a todos los soldados de su fila.' },
@@ -648,7 +648,7 @@ export const MUNDOS = [
       { pool: ['recluta', 'casco', 'sargento', 'escudo'], oleadas: 12, banderas: 2, dificultad: 1.3, recompensa: 'bombardeo' },
       { pool: ['recluta', 'casco', 'blindado', 'granadero', 'saltador'], oleadas: 13, banderas: 3, dificultad: 1.4, recompensa: 'granada_hielo' },
       { pool: ['casco', 'blindado', 'granadero', 'sargento', 'globo', 'diablillo'], oleadas: 14, banderas: 3, dificultad: 1.5, recompensa: 'tirador_triple' },
-      { pool: ['casco', 'blindado', 'granadero', 'escudo', 'periodico', 'saltador', 'sargento', 'globo'], oleadas: 16, banderas: 3, dificultad: 1.65, recompensa: 'canon' },
+      { pool: ['casco', 'blindado', 'granadero', 'escudo', 'periodico', 'saltador', 'sargento', 'globo'], oleadas: 16, banderas: 3, dificultad: 1.5, recompensa: 'canon' },
     ],
   },
   {
@@ -664,7 +664,7 @@ export const MUNDOS = [
       { pool: ['recluta', 'casco', 'escudo', 'paracaidista', 'sargento'], oleadas: 12, banderas: 2, dificultad: 1.3, tumbas: 6, recompensa: 'perro' },
       { pool: ['casco', 'blindado', 'granadero', 'excavador', 'periodico'], oleadas: 13, banderas: 3, dificultad: 1.4, tumbas: 7, recompensa: 'fogata' },
       { pool: ['casco', 'blindado', 'granadero', 'paracaidista', 'globo', 'diablillo'], oleadas: 14, banderas: 3, dificultad: 1.5, tumbas: 7, recompensa: 'blindaje' },
-      { pool: ['casco', 'blindado', 'granadero', 'escudo', 'excavador', 'paracaidista', 'sargento', 'saltador'], oleadas: 16, banderas: 3, dificultad: 1.65, tumbas: 8, recompensa: 'artilleria' },
+      { pool: ['casco', 'blindado', 'granadero', 'escudo', 'excavador', 'paracaidista', 'sargento', 'saltador'], oleadas: 16, banderas: 3, dificultad: 1.4, tumbas: 5, recompensa: 'artilleria' },
     ],
   },
   {
@@ -680,7 +680,7 @@ export const MUNDOS = [
       { pool: ['casco', 'blindado', 'apisonadora', 'ladron', 'periodico'], oleadas: 13, banderas: 3, dificultad: 1.4, recompensa: 'senuelo' },
       { pool: ['casco', 'blindado', 'coloso', 'rapel', 'diablillo'], oleadas: 13, banderas: 3, dificultad: 1.5, recompensa: 'aturdidor' },
       { pool: ['casco', 'blindado', 'granadero', 'apisonadora', 'globo', 'ladron'], oleadas: 14, banderas: 3, dificultad: 1.6, recompensa: 'picante' },
-      { pool: ['blindado', 'granadero', 'coloso', 'apisonadora', 'rapel', 'escudo', 'sargento'], oleadas: 16, banderas: 3, dificultad: 1.75, recompensa: 'bunker_tirador' },
+      { pool: ['blindado', 'granadero', 'coloso', 'apisonadora', 'rapel', 'escudo', 'sargento'], oleadas: 16, banderas: 3, dificultad: 1.6, recompensa: 'bunker_tirador' },
     ],
   },
   {
@@ -744,7 +744,7 @@ export const MUNDOS = [
       { pool: ['caballero_z', 'arquero', 'hechicero', 'globo'], oleadas: 13, banderas: 3, dificultad: 1.65, recompensa: 'catapulta', tumbas: 4 },
       { pool: ['caballero_z', 'ariete', 'bufon', 'escudo', 'saltador'], oleadas: 14, banderas: 3, dificultad: 1.75, recompensa: 'trampilla', tumbas: 5 },
       { pool: ['caballero_z', 'hechicero', 'arquero', 'ariete', 'coloso'], oleadas: 15, banderas: 3, dificultad: 1.85, recompensa: 'alquimista', tumbas: 5 },
-      { pool: ['caballero_z', 'hechicero', 'bufon', 'arquero', 'ariete', 'coloso', 'granadero'], oleadas: 17, banderas: 4, dificultad: 2.0, recompensa: 'caballero', tumbas: 6 },
+      { pool: ['caballero_z', 'hechicero', 'bufon', 'arquero', 'ariete', 'coloso', 'granadero'], oleadas: 17, banderas: 4, dificultad: 1.6, recompensa: 'caballero', tumbas: 4 },
     ],
   },
   {
@@ -768,8 +768,8 @@ export const MUNDOS = [
 // Ritmo de las oleadas. curva > 1 = las primeras oleadas son más suaves (la última queda igual).
 // primeraOleada / intervaloMin: segundos para armarse antes de la 1.ª oleada y mínimo entre oleadas (desde el Día 2).
 // porMundo: cada mundo después del 1 baja un 2 % la dificultad base (Mundo 9 = ×0.84); jefe: los niveles con Zombot
-// llevan menos zombis porque el jefe ya invoca los suyos.
-export const RAMPA = { curva: 1.3, primeraOleada: 25, intervaloMin: 18, porMundo: 0.02, jefe: 0.9 };
+// llevan menos zombis (×0.6): el Zombot invoca los suyos, dispara misiles y la pelea dura 15-18 oleadas.
+export const RAMPA = { curva: 1.3, primeraOleada: 25, intervaloMin: 18, porMundo: 0.02, jefe: 0.6 };
 
 function rng(seed) { let s = seed * 2654435761 % 4294967296; return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296); }
 
@@ -793,7 +793,10 @@ export function construirNivel(mundoId, idx) {
     const disponibles = d.pool.filter((id) => id !== 'abanderado' && (COSTE_ZOMBI[id] <= 1 + k * 9 || id === 'recluta'));
     let guard = 0;
     while (presupuesto > 0 && guard++ < 50) {
-      const ops = disponibles.filter((id) => COSTE_ZOMBI[id] <= presupuesto);
+      let ops = disponibles.filter((id) => COSTE_ZOMBI[id] <= presupuesto);
+      // si el pool sólo tiene zombis caros, la oleada no queda vacía (una oleada vacía adelanta la siguiente
+      // y el jugador pierde ~14 s para armarse): entra un recluta.
+      if (!ops.length && !lista.some((id) => id !== 'abanderado')) ops = ['recluta'];
       if (!ops.length) break;
       const id = ops[Math.floor(rnd() * ops.length)];
       lista.push(id); presupuesto -= COSTE_ZOMBI[id];

@@ -50,7 +50,9 @@ function mazo(m, n, modo) {
   const add = (id) => { if (id && tengo.includes(id) && !cartas.includes(id) && cartas.length < esp) cartas.push(id); };
   add(m === 3 && tengo.includes('pinche') ? 'pinche' : 'cocinero');
   const tiradores = tengo.filter((id) => dps(id) > 0);
-  const baratos = tiradores.filter((id) => SOLDADOS[id].coste <= 125).sort((a, b) => dps(b) / SOLDADOS[b].coste - dps(a) / SOLDADOS[a].coste);
+  // el tirador barato tiene que frenar solo a un zombi rápido al principio: se compara el daño a un único objetivo
+  const dps1 = (id) => (SOLDADOS[id].rayo ? SOLDADOS[id].rayo.danio / SOLDADOS[id].rayo.intervalo : dps(id));
+  const baratos = tiradores.filter((id) => SOLDADOS[id].coste <= 125).sort((a, b) => dps1(b) / SOLDADOS[b].coste - dps1(a) / SOLDADOS[a].coste);
   add(baratos[0] || 'pistolero');
   if (modo === 'vago' || modo === 'nada') return cartas;
   if (m === 3) add('cocinero');
@@ -58,6 +60,9 @@ function mazo(m, n, modo) {
   if (nv.pool.some((z) => VOLADORES.has(z))) add(tiradores.filter(esAA).sort((a, b) => dps(b) - dps(a))[0]);
   const fuertes = tiradores.filter((id) => SOLDADOS[id].coste <= 350 && id !== cartas[1]).sort((a, b) => dps(b) - dps(a));
   add(fuertes[0]); add(fuertes[1]);
+  if (nv.tumbas) add('zapador'); // las tumbas frenan las balas, tapan casillas y escupen zombis en cada oleada masiva
+  // Jefe (último nivel del mundo): el dinamitero junto al Zombot le pega en 3 filas a la vez (3 × 1800).
+  if (n === mu.niveles.length) add('dinamitero');
   add(['bombardeo', 'pirotecnia', 'dinamitero', 'avalancha', 'torpedero'].find((id) => tengo.includes(id)));
   add(['muro_alto', 'iglu', 'sacos', 'valla', 'escudo_energia', 'antidisturbios', 'salvavidas'].find((id) => tengo.includes(id)));
   if (mu.viento) add(tengo.includes('sopa') ? 'sopa' : 'estufa');
@@ -76,7 +81,8 @@ async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mare
   const t0 = performance.now();
   while (!(G.game && G.game.state === 'playing')) { await new Promise((r) => setTimeout(r, 50)); if (performance.now() - t0 > 60000) return { error: 'no arranca' }; }
   const g = G.game; g.paused = true;
-  window.__traza = []; const ini = g.raciones; let asesino = null; const loseOrig = g._lose.bind(g); g._lose = (z) => { asesino = `${z.id}@f${z.r}${z.volando ? ' volando' : ''}`; loseOrig(z); }; let gastado = 0; let minX = 99; const racT = {}; let colocados = 0; const tankT = [];
+  if (window.__sinJefe) g.nivel.jefe = false; // diagnóstico: el mismo nivel sin Zombot
+  window.__traza = []; window.__diag = window.__diagOn ? {} : null; const ini = g.raciones; let asesino = null; const loseOrig = g._lose.bind(g); g._lose = (z) => { asesino = `${z.id}@f${z.r}${z.volando ? ' volando' : ''}`; loseOrig(z); }; let gastado = 0; let minX = 99; const racT = {}; let colocados = 0; const tankT = [];
   const gens = cartas.filter((id) => S[id].tipo === 'generador');
   const tir = cartas.filter((id) => dpsTabla[id] > 0);
   const baratoT = tir.slice().sort((a, b) => S[a].coste - S[b].coste)[0];
@@ -144,6 +150,13 @@ async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mare
       const porFila = g.nivel.pool.includes('jetpack') ? 2 : 1;
       for (let r = 0; r < 5; r++) if (enFila(r).filter((s) => aaTabla[s.id]).length < porFila) { for (const id of aa) if (ponerFila(id, r)) break; break; }
     }
+    // 2b. jefe: explosivos contra el Zombot apenas se planta (como haría una persona)
+    const j = g.jefe;
+    if (j && !j.muerto && j.x <= 9.3) {
+      if (cartas.includes('dinamitero')) for (const r of [1, 3, 2, 0, 4]) if (poner('dinamitero', 8, r)) break;
+      const linea = instant.find((id) => S[id].explosivo && S[id].explosivo.linea);
+      if (linea && listo(linea)) { const r = amenaza.indexOf(Math.max(...amenaza)); let ok = false; for (let c = 8; c >= 0 && !ok; c--) ok = poner(linea, c, r); }
+    }
     // 3. filas sin defensa con zombis
     let pendiente = false;
     for (let r = 0; r < 5; r++) if (amenaza[r] > 0 && dpsFila(r) === 0) pendiente = !(ponerFila(baratoT, r) || ponerFila(fuertesT[0], r)) || pendiente;
@@ -153,6 +166,10 @@ async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mare
     if (nGen < objetivoGen) {
       const g2 = gens.slice().sort((a, b) => S[a].coste - S[b].coste);
       for (const [c, r] of [[0, 2], [0, 1], [0, 3], [0, 0], [0, 4], [1, 2], [1, 1], [1, 3], [1, 0], [1, 4]]) { if (g.grid[r][c]) continue; for (const id of g2) if (poner(id, c, r)) break; break; }
+    }
+    // 4b. zapador: desarmar tumbas (las más adelantadas primero) cuando ya hay economía y defensa
+    if (cartas.includes('zapador') && nGen >= 5 && nTir >= 3 && g.raciones >= 125 && g.tumbas.length) {
+      const t = g.tumbas.slice().sort((a, b) => a.c - b.c)[0]; poner('zapador', t.c, t.r);
     }
     // 5. calor (Ártico): una estufa por fila detrás de los tiradores
     if (calor) for (let r = 0; r < 5; r++) if (nTir >= 5 && !enFila(r).some((s) => s.def.calor)) { if (ponerFila(calor, r, 1, 3)) break; }
@@ -177,7 +194,7 @@ async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mare
     if (score[r] > 0 && mejor && (!ahorrar || mejor === fuertesT[0])) ponerFila(mejor, r);
     else if (score[r] <= 0 && g.raciones >= 2 * S[fuertesT[0]].coste) ponerFila(fuertesT[0], score.indexOf(Math.max(...score)));
     // 8. minas por delante
-    if (tieneMina && nTir >= 5 && g.raciones >= 125) { const r2 = amenaza.indexOf(Math.max(...amenaza)); ponerFila('mina', r2, 7, 8); }
+    if (tieneMina && nTir >= 5 && g.raciones >= 125) { const r2 = amenaza.indexOf(Math.max(...amenaza)); ponerFila('mina', r2, 7, g.nivel.jefe ? 7 : 8); }
   };
   let pasos = 0;
   const DT = 1 / 40;
@@ -187,12 +204,13 @@ async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mare
       if (pasos % 10 === 0) { tick(); for (let r = 0; r < 5; r++) { const tk = g.tanks[r]; if ((!tk || tk.state !== 'idle') && !tankT.some((x) => x[1] === r)) tankT.push([Math.round(g.time), r, g.soldiers.filter((s) => s.r === r).map((s) => s.id[0] + s.c).join('')]); } }
       const t = Math.round(g.time);
       if (t % 60 === 0 && !(t in racT)) racT[t] = [Math.round(g.raciones), Math.round(g.raciones + gastado - ini)];
+      if (window.__diag && t % 10 === 0 && !window.__diag[t]) { const zs = g.zombies.filter((z) => !z.dying && !z.jefeSeg); window.__diag[t] = `t${t} ol${g.wave.idx} rac${Math.round(g.raciones)} gen${g.soldiers.filter((s) => s.def.tipo === 'generador').length} sol${g.soldiers.length} z${zs.length}(${zs.map((z) => z.id[0] + z.r + '@' + z.x.toFixed(0)).join(',')}) jefe${g.jefe ? Math.round(g.jefe.hp) : '-'} tq${g.tanks.filter((tk) => !tk || tk.state !== 'idle').length}`; }
     }
     await new Promise((res) => setTimeout(res, 0));
   }
   const tanques = g.tanks.filter((tk) => !tk || tk.state !== 'idle').length;
   const res = { estado: g.state, t: Math.round(g.time), oleada: `${g.wave.idx}/${g.wave.total}`, tanques, minX: +minX.toFixed(2),
-    ganado: Math.round(g.raciones + gastado - ini), colocados, jefeHp: g.jefe ? Math.round(g.jefe.hp) : null, asesino, tankT, racT, traza: window.__traza.filter((x) => x[0] < (window.__trazaT || 100)).map((x) => x.join(":")).join(" ") };
+    ganado: Math.round(g.raciones + gastado - ini), colocados, jefeHp: g.jefe ? Math.round(g.jefe.hp) : null, asesino, tankT, racT, diag: window.__diag ? Object.values(window.__diag) : undefined, traza: window.__traza.filter((x) => x[0] < (window.__trazaT || 100)).map((x) => x.join(":")).join(" ") };
   return res;
 }
 
@@ -206,6 +224,8 @@ async function nuevaPagina() {
   await page.goto('http://localhost:' + (process.env.PUERTO || 5310) + '/', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   await page.waitForTimeout(3000);
+  if (process.env.SINJEFE) await page.evaluate(() => { window.__sinJefe = true; });
+  if (process.env.DIAG) await page.evaluate(() => { window.__diagOn = true; });
   if (process.env.TRAZA) await page.evaluate((t) => { window.__trazaT = t; }, Number(process.env.TRAZA));
 }
 await nuevaPagina();

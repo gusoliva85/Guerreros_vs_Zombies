@@ -85,12 +85,26 @@ export function escorpion() {
       mesh(new THREE.SphereGeometry(0.15, 14, 12), M.acento, agu, [0, 0.05, 0]);
       mesh(new THREE.ConeGeometry(0.08, 0.42, 12), M.oscuro, agu, [0, 0.3, 0]);
       const brillo = mesh(new THREE.ConeGeometry(0.05, 0.16, 10), M.luz, agu, [0, 0.42, 0]); brillo.userData.noOutline = true;
-      Z.cola = segs; Z.aguijon = brillo;
+      // estallido del aguijón al picar (solo en el golpe)
+      const estallido = mesh(new THREE.SphereGeometry(0.09, 14, 12), glow(0xffb040, 2.6, { transparent: true, opacity: 0.8 }), agu, [0, 0.62, 0]);
+      estallido.userData.noOutline = true; estallido.visible = false;
+      Z.cola = segs; Z.aguijon = brillo; Z.estallido = estallido;
     },
     anim(Z, accion, k, at, t) {
-      const golpe = accion === 'shoot' ? Math.sin(Math.min(1, k * 1.5) * Math.PI) : 0;
-      Z.cola.forEach((s, i) => { s.rotation.z = (i ? -0.32 : 0) - golpe * 0.12 + Math.sin(t * 2 - i * 0.5) * 0.04; });
-      Z.aguijon.scale.setScalar(1 + Math.abs(Math.sin(t * 5)) * 0.4 + golpe);
+      // disparo en dos tiempos bien distintos:
+      //  carga (k 0–0.26): la cola se echa atrás y se enrosca apretada, el aguijón brilla cargando
+      //  picotazo (k 0.26–0.6): la cola se estira y latiguea por encima de la cabina, aguijón adelante con estallido
+      const sh = accion === 'shoot';
+      const carga = sh ? smooth(0, 0.22, k) * (1 - smooth(0.24, 0.3, k)) : 0;
+      const pica = sh ? smooth(0.24, 0.32, k) * (1 - smooth(0.55, 0.85, k)) : 0;
+      Z.cola.forEach((s, i) => {
+        const reposo = (i ? -0.32 : 0) + Math.sin(t * 2 - i * 0.5) * 0.04 * (1 - carga - pica);
+        s.rotation.z = i ? reposo - carga * 0.14 + pica * (i < 6 ? 0.13 : -0.15) : reposo + carga * 0.55 - pica * 0.8; // arco alto: la cola pasa por arriba de la cúpula
+      });
+      const latido = Math.abs(Math.sin(t * 5)) * 0.4 * (1 - pica);
+      Z.aguijon.scale.setScalar(1 + latido + carga * (0.6 + Math.abs(Math.sin(t * 30)) * 0.3) + pica * 0.3);
+      Z.estallido.visible = pica > 0.5;
+      if (Z.estallido.visible) Z.estallido.scale.setScalar(0.8 + (1 - pica) * 1.6);
     },
   });
 }

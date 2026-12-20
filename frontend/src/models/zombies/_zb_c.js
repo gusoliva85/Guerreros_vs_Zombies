@@ -105,7 +105,7 @@ export function glaciar() {
 // con costillas de metal, cola con púas, escudo heráldico y maza con cadena. El piloto (con corona) va en el lomo.
 export function dragon() {
   return zombot({
-    mundo: 8, locomocion: 'piernas', oxido: 8, textoX: 0.55,
+    mundo: 8, locomocion: 'piernas', oxido: 8, textoX: 0.55, adelante: 0.4, // corrido hacia el tablero: el ala no se corta
     pierna: { grosor: 1.1, pie: 'garra', alto: 1.2 },
     colores: { base: 0x7c8088, oscuro: 0x3a2a22, acento: 0x9a2a22, luz: 0xff7a20, uniforme: 0x6a2a3a, rim: 0xffe0c0 },
     chasis(torso, M) {
@@ -176,12 +176,17 @@ export function dragon() {
       // alas de murciélago
       const forma = new THREE.Shape();
       forma.moveTo(0, 0); forma.lineTo(1.3, 0.55); forma.quadraticCurveTo(1.15, 0.2, 1.25, -0.1); forma.quadraticCurveTo(0.95, 0.0, 0.85, -0.3); forma.quadraticCurveTo(0.6, -0.15, 0.45, -0.45); forma.quadraticCurveTo(0.3, -0.2, 0, -0.25); forma.closePath();
-      const mMemb = toon(0x6a2a2a, { side: THREE.DoubleSide, rim: 0xffb080, rimStrength: 0.3 });
+      // membrana de dos caras simples (no DoubleSide): con DoubleSide la cara de atrás se iluminaba casi blanca
+      const mMemb = toon(0x6a2a2a, { rim: 0xffb080, rimStrength: 0.15 });
+      const gMemb = new THREE.ShapeGeometry(forma, 6);
+      const gMembAtras = gMemb.clone(); gMembAtras.translate(0, 0, -0.004);
+      { const ix = gMembAtras.index.array; for (let i = 0; i < ix.length; i += 3) { const k = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = k; }
+        const n = gMembAtras.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, -1); }
       Z.alas = [];
       for (const s of [-1, 1]) {
-        const ala = group(t, [-0.35, 0.95, s * 0.45], [0, s * -1.2, 0]);
-        const in2 = group(ala, [0, 0, 0], [0.4, 0, 0]); in2.scale.setScalar(1.6);
-        mesh(new THREE.ShapeGeometry(forma, 6), mMemb, in2);
+        const ala = group(t, [-0.05, 0.95, s * 0.45], [0, s > 0 ? -1.8 : 1.5, 0]); // el ala de atrás barre hacia adelante: no se sale por la derecha
+        const in2 = group(ala, [0, 0, 0], [s > 0 ? 1.05 : 0.4, 0, 0.55]); // el ala de adelante muestra la membrana (no de canto) in2.scale.setScalar(1.3); // alas más chicas y paradas: no se salen del borde
+        mesh(gMemb, mMemb, in2); mesh(gMembAtras, mMemb, in2);
         for (const [x, y] of [[1.3, 0.55], [1.25, -0.1], [0.85, -0.3], [0.45, -0.45]]) { const l = Math.hypot(x, y); const c = mesh(new THREE.CylinderGeometry(0.02, 0.035, l, 6), M.base, in2, [x / 2, y / 2, 0.01], [0, 0, -Math.atan2(x, y)]); c.userData.noOutline = true; }
         mesh(new THREE.ConeGeometry(0.04, 0.16, 6), M.hueso, in2, [1.35, 0.62, 0], [0, 0, -1.0]);
         Z.alas.push({ ala, s });
