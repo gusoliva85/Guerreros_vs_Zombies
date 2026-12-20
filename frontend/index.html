@@ -19,6 +19,14 @@
 #arranque .e{font-size:min(22px,4.6vh);color:#f5e7bb;-webkit-text-stroke:.1em #1a1220;paint-order:stroke fill;letter-spacing:.04em}
 #arranque .tip{max-width:min(620px,86vw);min-height:2.8em;font:800 min(17px,4vh)/1.35 Nunito,system-ui,sans-serif;color:rgba(245,231,187,.92);text-shadow:0 2px 2px #000;transition:opacity .35s}
 #arranque .tip span{color:#ffd34d}
+#arranque.error .b,#arranque.error .tip,#arranque.error .e{display:none}
+#arranque.error{gap:1.2vh}#arranque.error .t b{font-size:min(7vw,10vh,70px)}#arranque.error .t i{font-size:min(3vw,4.5vh,32px)}
+#arranque .err{max-height:70vh;overflow:auto;max-width:min(620px,90vw);background:rgba(20,16,10,.92);border:4px solid #1a1220;border-radius:16px;padding:14px 18px;box-shadow:0 6px 0 rgba(0,0,0,.4);font:700 min(16px,3.8vh)/1.35 Nunito,system-ui,sans-serif;color:#f5e7bb}
+#arranque .err b{display:block;font:400 min(24px,5vh) 'Lilita One','Arial Black',sans-serif;color:#ffd34d;margin-bottom:.3em}
+#arranque .err p{margin:0 0 .7em}
+#arranque .err button{font:400 min(20px,4.5vh) 'Lilita One','Arial Black',sans-serif;margin:0 .4em;padding:.35em 1em;border:3px solid #1a1220;border-radius:12px;background:#b9e65a;color:#1a1220;box-shadow:0 4px 0 #1a1220;cursor:pointer}
+#arranque .err button[data-a=x]{background:#f39a12}
+#arranque .err small{display:block;margin-top:.7em;font:11px monospace;opacity:.55;word-break:break-word}
 @keyframes arr-flota{50%{transform:rotate(-3deg) translateY(-8px)}}
 @keyframes arr-rayas{to{background-position:28px 0,0 0}}
 @media (prefers-reduced-motion:reduce){#arranque .t,#arranque .b div{animation:none}}
@@ -32,6 +40,35 @@ function poner(){tip.innerHTML='<span>Tip:</span> '+T[i%T.length];}poner();
 var rot=setInterval(function(){tip.style.opacity=0;setTimeout(function(){i++;poner();tip.style.opacity=1;},350);},3800);
 var lento=setInterval(function(){if(!real&&k<0.2){k+=(0.22-k)*0.08;bar.style.width=(k*100)+'%';}},200);
 window.__carga=function(v,txt){real=true;if(v>k){k=v;bar.style.width=(k*100)+'%';}if(txt)et.textContent=txt;};
-window.__cargaFin=function(){k=1;bar.style.width='100%';clearInterval(lento);setTimeout(function(){el.classList.add('oculta');setTimeout(function(){clearInterval(rot);el.remove();},750);},250);};
+window.__cargaFin=function(){fin=true;k=1;bar.style.width='100%';clearInterval(lento);clearTimeout(perro);setTimeout(function(){el.classList.add('oculta');setTimeout(function(){clearInterval(rot);el.remove();},750);},250);};
+// Si algo falla durante la carga (o se cuelga), se explica en pantalla con botones: en la app instalada
+// (pantalla completa) no hay botón de recargar del navegador, así que sin esto quedaría trabada para siempre.
+var fin=false,panel=null,ultimo=Date.now(),perro;
+function hayWebGL(){try{var c=document.createElement('canvas');var g=c.getContext('webgl2')||c.getContext('webgl');if(g){var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext();}return !!g;}catch(e){return false;}}
+function reparar(){
+  try{localStorage.setItem('gvz-gpu',JSON.stringify({caidas:1,reintento:false,fija:true,segura:true}));localStorage.removeItem('gvz-calidad');}catch(e){}
+  var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}catch(e){}
+  Promise.all(p).catch(function(){}).then(function(){location.reload();});
+}
+window.__cargaError=function(msg,webgl){
+  if(fin||panel)return;clearInterval(lento);clearTimeout(perro);
+  panel=document.createElement('div');panel.className='err';
+  panel.innerHTML=webgl
+    ?'<b>Tu navegador bloqueó los gráficos 3D</b><p>Pasa cuando el video del celular se reinició varias veces seguidas. Cerrá Chrome por completo (también desde las apps recientes) y volvé a abrir el juego. Si esperás acá, reintento solo.</p>'
+    :'<b>No se pudo terminar de cargar</b><p>Probá reintentar. Si sigue igual, tocá <i>Reparar</i>: borra los archivos guardados y arranca con gráficos mínimos (tu progreso no se toca).</p>';
+  panel.innerHTML+='<div><button data-a="r">Reintentar</button><button data-a="x">Reparar</button></div><small></small>';
+  panel.querySelector('small').textContent=String(msg||'').slice(0,240);
+  panel.querySelector('[data-a=r]').onclick=function(){location.reload();};
+  panel.querySelector('[data-a=x]').onclick=reparar;
+  el.appendChild(panel);el.classList.add('error');
+  if(webgl){var n=0,re=setInterval(function(){if(++n>60)clearInterval(re);else if(hayWebGL()){clearInterval(re);location.reload();}},5000);}
+};
+function esWebGL(m){return /webgl/i.test(m||'');}
+window.addEventListener('error',function(e){if(fin)return;var m=e&&(e.message||(e.error&&e.error.message));if(!m&&e.target&&e.target.tagName==='SCRIPT')m='No se pudo descargar '+(e.target.src||'el juego');if(m)window.__cargaError(m,esWebGL(m));},true);
+window.addEventListener('unhandledrejection',function(e){if(fin)return;var r=e&&e.reason,m=(r&&r.message)||String(r);window.__cargaError(m,esWebGL(m));});
+// sin avance real en 60 s: algo se colgó (red muy lenta, módulo que no llega, GPU trabada)
+function vigilar(){perro=setTimeout(function(){if(!fin)window.__cargaError('Sin avance desde hace '+Math.round((Date.now()-ultimo)/1000)+' s ('+et.textContent+')',!hayWebGL());},60000);}
+vigilar();
+var carga0=window.__carga;window.__carga=function(v,t){ultimo=Date.now();clearTimeout(perro);if(!panel)vigilar();carga0(v,t);};
 })();</script>
 <div id="app"></div><script type="module" src="/src/main.js"></script></body></html>

@@ -328,15 +328,21 @@ canvas.addEventListener('webglcontextlost', (e) => {
   if (avisoGpu) return;
   // también se anota si la calidad se eligió a mano (el próximo arranque baja a la mínima y avisa)
   if (MOVIL || CALIDAD_ELEGIDA !== 'auto') registrarCaidaGpu();
-  const auto = MOVIL && !CALIDAD.minimo;
+  // Recargar enseguida tras cada caída hace que Chrome bloquee WebGL para el sitio (y el juego ya no arranca):
+  // sólo una recarga automática cada 2 minutos; si se repite, se pide un toque y se espera a que la GPU se reponga.
+  let ultimaAuto = 0; try { ultimaAuto = Number(sessionStorage.getItem('gvz-recarga-gpu')) || 0; } catch { /* nada */ }
+  const auto = MOVIL && !CALIDAD.minimo && Date.now() - ultimaAuto > 120000;
+  if (auto) try { sessionStorage.setItem('gvz-recarga-gpu', String(Date.now())); } catch { /* nada */ }
   avisoGpu = document.createElement('div'); avisoGpu.id = 'cargando'; avisoGpu.className = 'cartoon';
   avisoGpu.innerHTML = auto
     ? 'Ajustando los gráficos a tu celular...'
     : 'Se reinició el video del dispositivo<div style="font-size:.6em;margin:.6em 0">Tu progreso quedó guardado.</div><button class="btn-grande">Recargar</button>'
       + `<div style="font:12px monospace;opacity:.6;margin-top:1.2em;text-shadow:none">GPU: ${GPU.replace(/</g, '')} · etapa: ${etapa} · caídas: ${CAIDAS_GPU + 1}</div>`;
-  const btn = avisoGpu.querySelector('button'); if (btn) btn.addEventListener('click', () => location.reload());
+  const btn = avisoGpu.querySelector('button');
+  if (btn) btn.addEventListener('click', () => { btn.disabled = true; btn.textContent = 'Un momento...'; setTimeout(() => location.reload(), 3000); });
   document.body.appendChild(avisoGpu);
-  if (auto) setTimeout(() => location.reload(), 1200);
+  if (document.getElementById('arranque') && window.__cargaFin) window.__cargaFin(); // que la pantalla de carga no tape el aviso
+  if (auto) setTimeout(() => location.reload(), 2500);
 });
 canvas.addEventListener('webglcontextrestored', () => console.warn('WebGL: contexto recuperado'));
 

@@ -1,11 +1,12 @@
 // Service worker de Guerreros vs Zombis: hace la app instalable y permite jugar sin conexión
 // después de la primera carga. Sólo se registra en producción (ver el final de src/main.js).
-//  - Páginas (navegación): primero la red, para que los deploys nuevos se vean enseguida; sin red, la copia guardada.
+//  - Páginas (navegación): primero la red, para que los deploys nuevos se vean enseguida; sin red (o si tarda más
+//    de 4 s, p. ej. al abrir la app instalada con mala señal), la copia guardada.
 //  - /assets/* (Vite, con hash en el nombre): primero la caché (nunca cambian).
 //  - Retratos, íconos, manifiesto: la copia guardada al instante y se actualiza por detrás.
 //  - /api/* nunca se guarda.
 // Para descartar todo lo guardado (p. ej. si cambia la estrategia), subir VERSION.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'gvz-' + VERSION;
 const BASICOS = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png'];
 
@@ -59,17 +60,23 @@ self.addEventListener('message', (e) => {
   })());
 });
 
-async function redPrimero(req, clave) {
+async function redPrimero(req, clave, e, espera = 0) {
   const c = await caches.open(CACHE);
+  const copia = async () => (await c.match(clave || req, BUSCAR)) || (req.mode === 'navigate' ? await c.match('/', BUSCAR) : null);
+  const red = fetch(req).then((res) => { if (guardable(res)) return c.put(clave || req, res.clone()).then(() => res, () => res); return res; });
+  if (e) e.waitUntil(red.catch(() => {})); // aunque se use la copia, la respuesta nueva queda guardada para la próxima
+  let reloj;
+  const tarde = espera ? new Promise((r) => { reloj = setTimeout(() => r('tarde'), espera); }) : null;
   try {
-    const res = await fetch(req);
-    if (guardable(res)) c.put(clave || req, res.clone());
-    return res;
+    const res = await (tarde ? Promise.race([red, tarde]) : red);
+    if (res !== 'tarde') return res;
+    const guardada = await copia();
+    return guardada || await red;
   } catch (err) {
-    const guardada = (await c.match(clave || req, BUSCAR)) || (req.mode === 'navigate' ? await c.match('/', BUSCAR) : null);
+    const guardada = await copia();
     if (guardada) return guardada;
     throw err;
-  }
+  } finally { clearTimeout(reloj); }
 }
 
 async function cachePrimero(req) {
@@ -96,7 +103,7 @@ self.addEventListener('fetch', (e) => {
   if (!mismoOrigen(url) || esApi(url)) return;
   if (req.mode === 'navigate') {
     // la portada se guarda siempre bajo '/', con o sin parámetros
-    e.respondWith(redPrimero(req, url.pathname === '/' || url.pathname === '/index.html' ? '/' : undefined));
+    e.respondWith(redPrimero(req, url.pathname === '/' || url.pathname === '/index.html' ? '/' : undefined, e, 4000));
     return;
   }
   if (url.pathname.startsWith('/assets/')) { e.respondWith(cachePrimero(req)); return; }
