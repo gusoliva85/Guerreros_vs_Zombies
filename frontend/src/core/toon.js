@@ -242,14 +242,14 @@ export function paintedTexture(key, size, paint, { repeat = false, srgb = true }
 }
 
 /** Ojos caricaturescos reutilizables: devuelve grupo con dos ojos, y método blink(t 0..1). */
-export function cartoonEyes({ white = 0xffffff, iris = 0x2a1a10, size = 0.06, gap = 0.07, glowIris = false } = {}) {
+export function cartoonEyes({ white = 0xffffff, iris = 0x2a1a10, size = 0.06, gap = 0.07, glowIris = false, glowIntensity = 3 } = {}) {
   const grp = new THREE.Group();
   const eyes = [];
   for (const sx of [-1, 1]) {
     const e = new THREE.Group();
     const ball = new THREE.Mesh(new THREE.SphereGeometry(size, 20, 16), toon(white, { rimStrength: 0.05 }));
     ball.scale.set(1, 1.15, 0.7);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(size * 0.48, 16, 12), glowIris ? glow(iris, 3) : toon(iris));
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(size * 0.48, 16, 12), glowIris ? glow(iris, glowIntensity) : toon(iris));
     pupil.position.set(0, 0, size * 0.55);
     pupil.scale.set(1, 1.15, 0.5);
     const shine = new THREE.Mesh(new THREE.SphereGeometry(size * 0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));

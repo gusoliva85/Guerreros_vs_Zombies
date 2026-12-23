@@ -9,6 +9,18 @@ export const ECONOMIA = {
   ritmoRaciones: 0.8,
 };
 
+// Dificultad de la campaña (se elige al empezarla y queda fija). Multiplicadores sobre el juego base de este archivo:
+// vida (de zombis y jefes: divide el daño recibido) · velocidad (de zombis) · zombis (presupuesto de cada oleada)
+// primera (segundos extra antes de la 1.ª oleada) · raciones (iniciales) · ritmo (raciones más seguido: cocineros y cielo).
+// Normal es la base un poco más amable; Difícil ≈ el balance original (zombis más duros) pero sin recortar raciones:
+// el reto viene de los zombis, no de dejar al jugador sin recursos (decisión de diseño).
+export const DIFICULTAD = {
+  facil: { nombre: 'Fácil', icono: '🌱', desc: 'Para conocer el frente con calma: zombis más blandos y lentos, más raciones.', vida: 0.64, velocidad: 0.86, zombis: 0.68, primera: 20, raciones: 1.25, ritmo: 1.1 },
+  normal: { nombre: 'Normal', icono: '🎖', desc: 'La experiencia pensada: exigente pero justa.', vida: 0.85, velocidad: 0.95, zombis: 0.85, primera: 5, raciones: 1, ritmo: 1 },
+  dificil: { nombre: 'Difícil', icono: '💀', desc: 'Zombis más duros, rápidos y numerosos. Ganar da medalla dorada.', vida: 1.02, velocidad: 1.05, zombis: 1.02, primera: 0, raciones: 1.25, ritmo: 1.1 },
+};
+export const ORDEN_DIFICULTAD = ['facil', 'normal', 'dificil'];
+
 // tipo → lógica en comportamientos.js. recarga: R 7.5 · M 20 · L 30 · MX 50
 export const SOLDADOS = {
   cocinero: {
@@ -774,12 +786,13 @@ export const RAMPA = { curva: 1.3, primeraOleada: 25, intervaloMin: 18, porMundo
 function rng(seed) { let s = seed * 2654435761 % 4294967296; return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296); }
 
 /** Construye la definición jugable de un nivel (oleadas generadas). */
-export function construirNivel(mundoId, idx) {
+export function construirNivel(mundoId, idx, dif = 'normal') {
+  const D = DIFICULTAD[dif] || DIFICULTAD.normal;
   const mundo = MUNDOS.find((m) => m.id === mundoId);
   const d = mundo.niveles[idx];
   const rnd = rng(mundoId * 100 + idx + 7);
   const jefe = idx === mundo.niveles.length - 1;
-  const dificultad = d.dificultad * (1 - RAMPA.porMundo * (mundoId - 1)) * (jefe ? RAMPA.jefe : 1);
+  const dificultad = d.dificultad * (1 - RAMPA.porMundo * (mundoId - 1)) * (jefe ? RAMPA.jefe : 1) * D.zombis;
   const oleadas = [];
   const posBandera = new Set();
   for (let b = 1; b <= d.banderas; b++) posBandera.add(Math.round((d.oleadas * b) / d.banderas) - 1);
@@ -821,10 +834,11 @@ export function construirNivel(mundoId, idx) {
   return {
     viento: !!mundo.viento, musica: !!mundo.musica, jefe,
     marea: mundo.marea ? { min: d.mareaMin || 5, max: 7.5, periodo: 60 } : null,
-    energia, tumbas, ambiente: mundo.ambiente || 'dia', sinCielo: !!mundo.sinCielo, racionesIniciales: mundo.raciones,
+    energia, tumbas, ambiente: mundo.ambiente || 'dia', sinCielo: !!mundo.sinCielo, racionesIniciales: Math.round(((mundo.raciones ?? ECONOMIA.racionesIniciales) * D.raciones) / 5) * 5,
+    dificultad: D === DIFICULTAD[dif] ? dif : 'normal', kVida: D.vida, kVel: D.velocidad, kRitmo: D.ritmo,
     id: `${mundoId}-${idx + 1}`, mundo: mundoId, idx, nombre: `${mundo.nombre} — Día ${idx + 1}`,
     espacios: mundo.espacios, recompensa: d.recompensa,
-    primeraOleada: idx === 0 ? 26 : RAMPA.primeraOleada, intervalo: idx === 0 ? 26 : Math.max(RAMPA.intervaloMin, 25 - idx),
+    primeraOleada: (idx === 0 ? 26 : RAMPA.primeraOleada) + D.primera, intervalo: idx === 0 ? 26 : Math.max(RAMPA.intervaloMin, 25 - idx),
     oleadas, pool: d.pool,
   };
 }

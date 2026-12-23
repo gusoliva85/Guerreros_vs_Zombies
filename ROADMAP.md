@@ -29,7 +29,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 **Celular:** ✅ interfaz escalada, controles táctiles, aviso de girar, calidad adaptada. Publicado en Vercel (carpeta `frontend`). **19/12:** modo celular propio para que no se caiga WebGL: render directo sin posprocesado (sin bloom ni búferes HDR), sin mapa de sombras, texturas a la mitad, resolución 1×; si la GPU igual corta, recarga sola en calidad mínima (misma nitidez, escenario más liviano: menos pasto/flores/piedras, sin contornos chicos, menos personajes en el menú); tras 3 min estables vuelve a probar la calidad normal y sólo queda fija en mínima si se cae de nuevo. Forzar calidad: `?calidad=alta|celular|minima`. **20/12:** arreglo de "se queda en la pantalla de carga": la recarga automática tras cada caída de la GPU hacía que Chrome bloqueara WebGL para el sitio y el juego quedaba trabado en 20% sin aviso (en la app instalada, sin forma de recargar). Ahora la pantalla de carga muestra un panel con Reintentar/Reparar ante cualquier error o 60 s sin avance; si WebGL está bloqueado lo explica y reintenta solo cada 5 s; como mucho una recarga automática por caída cada 2 min; el service worker (v2) abre la copia guardada si la red tarda más de 4 s.
 **Prueba integral (16/12):** en cada mundo se colocan todos sus soldados y aparecen todos sus zombis a la vez → sin errores.
 **VFX AAA:** ✅ terminado (partículas instanciadas, humo cel-shaded, explosiones, hielo, marcas en el suelo).
-**Jefes Zombot:** ✅ jugables (uno por mundo, en el nivel 10). ✅ Arte final: un mecha distinto por mundo, revisado por 2 revisores independientes + juez (ronda 1 aplicada; falta la verificación de la ronda 2).
+**Jefes Zombot:** ✅ jugables (uno por mundo, en el nivel 10). ✅ Arte final: un mecha distinto por mundo, revisado por 2 revisores independientes + juez. Ronda 2 verificada y **ronda 3 aplicada y aprobada por el juez (23/12)**: orbe de carga antes de cada disparo, el cuerpo se ilumina del color del jefe al invocar (+ onda), ojos del piloto sin quemar la cara, Acorazado con placas óxido (no se confunde con los tanques aliados), Demoledor con cuchara de excavadora, lápida R.I.P. legible y rim verde del Sepulturero, latigazo amplio del Escorpión, Omega sin aro sobre los ojos, Glaciar yeti (pelaje, cara verde), Dragón más oscuro con remaches dorados, ruedas rosas y rasgueo del Rockstar. Los 9 quedan a ≥38 px del borde derecho en 1600 px (medido proyectando los vértices).
 **PWA (19/12):** ✅ instalable en Android/iPhone (manifiesto, service worker con modo sin conexión, íconos con la cara del Zombi Recluta, `tools/icono.mjs`).
 **Hecho (19/12):**
 - [x] Zombots ronda 2 (juez): carita del piloto legible, carga de disparo en todos, tentáculos tipo tubo, toberas y anclajes del Omega, capa y lápida del Sepulturero, Glaciar tipo yeti con cuello de piel y carga de escarcha, retroceso del arpón del Kraken, Rockstar sobre road case con ruedas, Demoledor con brazo de excavadora.
@@ -50,19 +50,24 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - Probar los jefes con jugador real (el bot no masifica ametralladoras; un humano debería ganar con más margen).
 - Jetpack: se dejó en 0.45 (a 0.5 ya rompía 5-2 y 5-5).
 - El cartel "♪ BALADA ♪" puede tapar ~2 s una cabeza de la fila de arriba.
-- **Selector de dificultad (a analizar con el usuario):** hoy el juego se siente "normal/difícil" y en los niveles avanzados no es apto para cualquiera. Propuesta: Fácil / Normal / Difícil como multiplicadores sobre la base (vida y velocidad de zombis, tiempo antes de la 1.ª oleada, raciones iniciales y por cocinero, densidad de oleadas), elegible en Opciones y al empezar, guardada con el progreso. Normal = base más amable; Difícil ≈ lo actual.
-  - Tabla propuesta (multiplicadores sobre Normal):
+- Probar el selector de dificultad con jugador real (sobre todo que Fácil se sienta accesible y Difícil justo).
+
+**Hecho (23/12):**
+- [x] **Selector de dificultad** Fácil 🌱 / Normal 🎖 / Difícil 💀 (`DIFICULTAD` en `game/config.js`). Decisiones del usuario:
+  - Se elige al empezar la campaña y queda **fija**; la única excepción: tras **2 derrotas seguidas** en un nivel (en Normal o Difícil) la pantalla de derrota ofrece con humor "¿bajamos un cambio?" (sólo hacia abajo, sin obligar).
+  - Difícil **no recorta raciones** (+25 % iniciales, ×1.1 de ritmo): el reto viene de los zombis. Ganar en Difícil deja una **medalla 🏅** en el nodo del mapa (sólo estética).
+  - Los jefes Zombot se ablandan en Fácil igual que el resto.
+  - Normal = base un poco más amable que el balance anterior; Difícil ≈ el balance anterior con más raciones.
     | Perilla | Fácil | Normal | Difícil |
     |---|---|---|---|
-    | Vida zombis | ×0.75 | ×1 | ×1.2 |
-    | Velocidad zombis | ×0.9 | ×1 | ×1.1 |
-    | Tiempo antes de la 1.ª oleada | +15 s | base | −5 s |
-    | Raciones iniciales | +25 % | base | **+25 %** |
-    | Ritmo de raciones (cocineros y paracaídas) | ×1.1 | ×1 | **×1.1** |
-    | Zombis por oleada | ×0.8 | ×1 | ×1.2 |
-  - **Decisión del usuario:** en Difícil NO se recortan las raciones. El reto tiene que venir de los zombis, no de dejar al jugador sin recursos: si no, se siente injusto. Por eso Difícil también da +25 % de raciones iniciales y ×1.1 de ritmo, para que se pueda armar el ejército.
-  - Extra opcional: en Fácil, tras dos derrotas seguidas en un nivel, ofrecer "¿bajamos un cambio?" con humor, sin obligar.
-  - Preguntas abiertas para definir con el usuario: ¿se puede cambiar a mitad de campaña o se fija al empezar? ¿Recompensa por Difícil (medalla/estrella distinta)? ¿Los jefes Zombot se ablandan en Fácil o mantienen su dificultad?
+    | Vida de zombis y jefes | ×0.64 | ×0.85 | ×1.02 |
+    | Velocidad de zombis | ×0.86 | ×0.95 | ×1.05 |
+    | Zombis por oleada | ×0.68 | ×0.85 | ×1.02 |
+    | Antes de la 1.ª oleada | +20 s | +5 s | base |
+    | Raciones iniciales | ×1.25 | base | ×1.25 |
+    | Ritmo de raciones | ×1.1 | base | ×1.1 |
+  - Opciones muestra la dificultad (fija) y ofrece "Campaña nueva" (con confirmación; conserva el sonido). Las partidas guardadas de antes eligen dificultad la próxima vez que entran al mapa.
+  - `tools/bot_balance.mjs --dif facil|normal|dificil`.
 
 ---
 
@@ -137,13 +142,19 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - [x] **Celular (12/12/2026):** interfaz escalada a la pantalla, aviso "¡Girá el celular!" en vertical, pantalla completa + horizontal al primer toque, descripción de soldados al tocar en la selección, raciones más fáciles de tocar, cámara que se abre en pantallas angostas, calidad gráfica reducida en táctiles (resolución, sombras, MSAA). Publicable en Vercel (carpeta `frontend`, el progreso queda guardado en cada dispositivo)
 - [x] **Rendimiento (16/12/2026):** optimizador automático de modelos (`models/optimizar.js`): cada personaje se sondea (acciones, daño, desprendimientos) y sus piezas se juntan en pocas mallas con esqueleto; colores lisos horneados en vértices; partes que se caen y etapas de daño con su propio esqueleto. Detalle de geometría por calidad (`core/three-lod.js`). Retratos pre-generados en `public/retratos/` (`node tools/retratos.mjs`, con el juego servido) en vez de renderizarlos al cargar — era lo que dejaba el celular colgado. Modelos del nivel preparados antes de empezar (y guardados en el navegador), música programada con más margen. Escena de prueba (38 soldados + 25 zombis): 17.229 → ~2.400 draw calls, 105 → ~43 ms de render
 - [x] Raciones un 20% más rápidas (cocineros y cielo): `ECONOMIA.ritmoRaciones = 0.8`
-- [x] **PWA instalable** (manifiesto, service worker, ícono para Android hecho con la cara de un personaje del juego) — falta el ícono final del juez
-- [ ] Opciones de gráficos/audio en el menú
-- [ ] Balance de dificultad, tutoriales con humor, pantalla de carga
+- [x] **PWA instalable** (manifiesto, service worker, ícono para Android hecho con la cara de un personaje del juego) — ícono final del juez ✔ (19/12)
+- [x] Opciones de gráficos/audio en el menú (19/12)
+- [x] Balance de dificultad (bots, 2 rondas), tutorial con humor del Día 1, pantalla de carga con consejos (19-20/12)
+- [x] Selector de dificultad Fácil / Normal / Difícil (23/12, ver arriba)
 - [ ] Pasada final de revisión AAA completa
 
 ---
 ## Herramientas de QA
 - `tools/captura.mjs` — captura de cualquier vista del visor/juego
 - `tools/prueba.mjs` — escena de combate forzada con capturas
-- `tools/bot.mjs` — bot que juega el nivel completo (valida flujo/balance). Resultado actual: gana ~50% jugando al azar
+- `tools/bot.mjs` — bot que juega el nivel completo jugando al azar (valida el flujo)
+- `tools/bot_balance.mjs` — bot con estrategia que recorre niveles y reporta victorias/derrotas (balance)
+- `tools/bot_duelo.mjs` — duelos aislados soldado contra zombi
+- `tools/jefes.mjs` — capturas de los jefes Zombot en partida
+- `tools/retratos.mjs` — genera los retratos de `public/retratos/`
+- `tools/icono.mjs` — genera los íconos de la PWA

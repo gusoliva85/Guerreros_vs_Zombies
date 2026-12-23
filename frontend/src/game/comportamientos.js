@@ -1,7 +1,6 @@
 // Comportamientos de soldados (data-driven). Cada soldado de config.js declara `tipo` y sus parámetros;
 // aquí vive la lógica. Interfaz: { alColocar?(g,s), actualizar(g,s,dt), alMorder?(g,s,z), bloquea?: bool }
 import * as THREE from 'three';
-import { ECONOMIA } from './config.js';
 
 const _v = new THREE.Vector3();
 const R = (a, b) => a + Math.random() * (b - a);
@@ -9,12 +8,12 @@ const R = (a, b) => a + Math.random() * (b - a);
 export const COMPORTAMIENTOS = {
   // ---------------- Economía ----------------
   generador: {
-    alColocar(g, s) { s.timer = (s.def.produce.primera + R(-1, 1)) * ECONOMIA.ritmoRaciones; },
+    alColocar(g, s) { s.timer = (s.def.produce.primera + R(-1, 1)) * g.ritmoRaciones; },
     actualizar(g, s, dt) {
       s.timer -= dt;
       if (s.timer > 0) return;
       const p = s.def.produce;
-      s.timer = (p.intervalo + R(-1, 1)) * ECONOMIA.ritmoRaciones;
+      s.timer = (p.intervalo + R(-1, 1)) * g.ritmoRaciones;
       if (p.crece && !s.crecido && s.t >= p.crece.t) { s.crecido = true; s.model.play('grow'); g.vfx.sparkle(_v.set(s.x, 0.6, s.r), 0xffe070, 10); }
       let valor = s.crecido ? p.crece.valor : p.valor;
       if (s.def.musical && g.musica === 'rock') valor *= 2;

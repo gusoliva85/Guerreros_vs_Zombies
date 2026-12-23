@@ -3,14 +3,33 @@ import * as THREE from 'three';
 import { zombot, mesh, group, roundedBox, capsule, toon, glow, R1, rotula, smooth } from './_zombot_kit.js';
 import { paintedTexture } from '../../core/toon.js';
 
+/** Mechones de pelaje blanco irregulares alrededor de un tramo (cápsula a lo largo de Y, inclinada rz) o de un hombro (esfera). */
+let mPelo = null; // se crea por jefe (el juego libera los materiales al sacar el modelo)
+function pelaje(padre, centro, r, largo, rz, n, seed, esfera = false) {
+  const R = R1(seed), g = group(padre, centro, [0, 0, rz]);
+  for (let i = 0; i < n; i++) {
+    // repartidos sobre todo hacia la cámara (−Z) y hacia afuera
+    const a = -Math.PI / 2 + (i / (n - 1 || 1) - 0.5) * 2.6 + (R() - 0.5) * 0.4;
+    const y = esfera ? (R() - 0.3) * r * 0.6 : (R() - 0.5) * largo * 0.8;
+    const dx = Math.cos(a), dz = Math.sin(a), rr = r * (0.92 + R() * 0.1);
+    const geo = i % 2 ? new THREE.ConeGeometry(0.11 + R() * 0.05, 0.34 + R() * 0.16, 7) : capsule(0.09 + R() * 0.04, 0.16 + R() * 0.12);
+    const m = mesh(geo, mPelo, g, [dx * rr, y, dz * rr]);
+    // apunta hacia afuera y un poco hacia abajo
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, -0.45 - R() * 0.4, dz).normalize());
+    m.userData.outlineThickness = 0.008;
+  }
+  return g;
+}
+
 // ================================================================ 7 · ZOMBOT GLACIAR
 // Mole blindada blanca y celeste cubierta de cristales de hielo y nieve, con puños de pelaje, carámbanos,
 // rayo congelante de antena parabólica y un puño-mazo con púas de hielo. Piloto con gorro de piel con orejeras.
 export function glaciar() {
+  mPelo = toon(0xf2f6fa, { rim: 0xd8e8f4, rimStrength: 0.15 });
   return zombot({
-    mundo: 7, locomocion: 'piernas', oxido: 2, carga: 0.6,
+    mundo: 7, locomocion: 'piernas', oxido: 2, carga: 0.6, textoTam: 40, adelante: 0.3,
     pierna: { grosor: 1.25, pie: 'bota', separacion: 0.62, alto: 0.95, flex: 0.3 }, // patas cortas de yeti
-    colores: { base: 0x2c4c78, oscuro: 0x1c2e46, acento: 0x9fd8f4, luz: 0x8fe4ff, piel: 0x9ab8b0, uniforme: 0x5a6a80, rim: 0xb8e4ff, vidrio: 0xd8f4ff },
+    colores: { base: 0x2c4c78, oscuro: 0x1c2e46, acento: 0x9fd8f4, luz: 0x8fe4ff, piel: 0x8cc060, uniforme: 0x5a6a80, rim: 0xb8e4ff, vidrio: 0xbfe8ff },
     chasis(torso, M) {
       // tronco de yeti: ancho arriba (hombros enormes) y angosto en la cintura
       const tronco = roundedBox(1.6, 1.3, 1.85, 0.42, 4);
@@ -20,7 +39,7 @@ export function glaciar() {
       const mNieve = toon(0xf8fbff, { rim: 0xd8f0ff, rimStrength: 0.3 });
       const R = R1(7);
       // racimos de cristales (hombro trasero, espalda y frente)
-      for (const [x, y, z, n, s] of [[-0.55, 1.2, 0.55, 6, 2.2], [-0.8, 0.85, -0.35, 4, 1.8], [0.5, 1.18, -0.7, 4, 1.6], [-0.25, 1.2, -0.75, 3, 1.5]]) {
+      for (const [x, y, z, n, s] of [[-0.5, 1.2, 0.5, 6, 1.55], [-0.75, 0.85, -0.35, 4, 1.5], [0.5, 1.18, -0.7, 4, 1.6], [-0.25, 1.2, -0.75, 3, 1.5]]) {
         for (let i = 0; i < n; i++) {
           const c = mesh(new THREE.OctahedronGeometry(0.12 * s, 0), mHielo, torso, [x + (R() - 0.5) * 0.3, y + R() * 0.1, z + (R() - 0.5) * 0.3], [(R() - 0.5) * 0.9, R() * 3, (R() - 0.5) * 0.9], [0.55, 1.7 + R() * 1.3, 0.55]);
           c.userData.outlineThickness = 0.01;
@@ -57,6 +76,7 @@ export function glaciar() {
       for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; mesh(new THREE.SphereGeometry(0.11, 10, 8), toon(0xf0e8dc), h, [Math.cos(a) * 0.22, -0.22, Math.sin(a) * 0.22]); } // puño de pelaje
       // brazo largo de yeti: el rayo cuelga bajo, casi a la altura de las rodillas
       mesh(capsule(0.16, 0.72), M.placaLisa, h, [0.13, -0.56, 0], [0, 0, 0.25]);
+      pelaje(h, [0.13, -0.56, 0], 0.17, 0.72, 0.25, 5, 71);
       mesh(new THREE.SphereGeometry(0.17, 14, 10), M.acento, h, [0.26, -1.0, 0]);
       const rayo = group(h, [0.34, -1.16, 0]);
       mesh(roundedBox(0.45, 0.3, 0.3, 0.08, 2), M.oscuro, rayo);
@@ -84,6 +104,7 @@ export function glaciar() {
       mesh(new THREE.SphereGeometry(0.3, 18, 14), M.acento, h);
       // brazo largo con el puño apoyado en el suelo (andar de gorila)
       mesh(capsule(0.17, 0.8), M.placaLisa, h, [0.1, -0.6, 0], [0, 0, 0.18]);
+      pelaje(h, [0.1, -0.6, 0], 0.18, 0.8, 0.18, 5, 72);
       mesh(new THREE.SphereGeometry(0.18, 14, 10), M.acento, h, [0.2, -1.08, 0]);
       for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; mesh(new THREE.SphereGeometry(0.1, 10, 8), toon(0xe2d4bc), h, [0.24 + Math.cos(a) * 0.16, -1.2, Math.sin(a) * 0.16]); } // puño de pelaje
       const puno = group(h, [0.3, -1.46, 0]);
@@ -91,6 +112,12 @@ export function glaciar() {
       const R = R1(9);
       for (let i = 0; i < 5; i++) { const c = mesh(new THREE.ConeGeometry(0.06, 0.3, 6), toon(0xa8e4ff, { rim: 0xffffff, rimStrength: 0.7 }), puno, [0.15 + R() * 0.1, 0.1 - i * 0.07, -0.15 + i * 0.075], [0, 0, -1.2 - R() * 0.4]); c.userData.outlineThickness = 0.008; }
       return { puno, invocar(k) { puno.rotation.z = -k * 0.6; } };
+    },
+    extras(Z, M) {
+      // pelaje en hombros y pantorrillas: se lee "yeti peludo"
+      pelaje(Z.hombroF, [0, 0.1, 0], 0.3, 0.1, 0, 5, 73, true);
+      pelaje(Z.hombroA, [0, 0.1, 0], 0.3, 0.1, 0, 5, 74, true);
+      Z.loco.piernas.forEach((p, i) => pelaje(p.rodilla, [0, -0.3, 0], 0.22, 0.4, 0, 5, 75 + i));
     },
     anim(Z, accion, k, at, t) {
       if (accion !== 'shoot') Z.armaF.bob.forEach((b, i) => b.scale.setScalar(1 + Math.sin(t * 7 - i * 1.2) * 0.12));
@@ -105,9 +132,9 @@ export function glaciar() {
 // con costillas de metal, cola con púas, escudo heráldico y maza con cadena. El piloto (con corona) va en el lomo.
 export function dragon() {
   return zombot({
-    mundo: 8, locomocion: 'piernas', oxido: 8, textoX: 0.55, adelante: 0.4, // corrido hacia el tablero: el ala no se corta
+    mundo: 8, locomocion: 'piernas', oxido: 8, textoX: 0.55, adelante: 0.65, // corrido hacia el tablero: el ala no se corta
     pierna: { grosor: 1.1, pie: 'garra', alto: 1.2 },
-    colores: { base: 0x7c8088, oscuro: 0x3a2a22, acento: 0x9a2a22, luz: 0xff7a20, uniforme: 0x6a2a3a, rim: 0xffe0c0 },
+    colores: { base: 0x62666f, oscuro: 0x3a2a22, acento: 0x9a2a22, luz: 0xff7a20, uniforme: 0x6a2a3a, rim: 0xffe0c0 },
     chasis(torso, M) {
       const lomo = mesh(new THREE.SphereGeometry(0.75, 28, 18), M.placa, torso, [-0.05, 0.45, 0], null, [1.25, 0.85, 0.95]);
       lomo.userData.outlineThickness = 0.016;
@@ -121,8 +148,9 @@ export function dragon() {
       mesh(roundedBox(0.6, 0.26, 0.42, 0.1, 3), mHierro, cabeza, [0.15, 0.06, 0]);
       mesh(roundedBox(0.3, 0.16, 0.32, 0.06, 2), mHierro, cabeza, [0.5, 0.02, 0]); // hocico
       for (const z of [-0.08, 0.08]) mesh(new THREE.SphereGeometry(0.03, 8, 6), toon(0x1a1a1a), cabeza, [0.65, 0.07, z]).userData.noOutline = true; // narinas
+      const mOjo = glow(0xffc030, 3);
       for (const z of [-0.2, 0.2]) {
-        const ojo = mesh(new THREE.SphereGeometry(0.06, 12, 10), glow(0xffc030, 3), cabeza, [0.2, 0.16, z], null, [1, 0.6, 0.6]); ojo.userData.noOutline = true;
+        const ojo = mesh(new THREE.SphereGeometry(0.06, 12, 10), mOjo, cabeza, [0.2, 0.16, z], null, [1, 0.6, 0.6]); ojo.userData.noOutline = true;
         mesh(roundedBox(0.16, 0.04, 0.08, 0.02, 1), M.oscuro, cabeza, [0.2, 0.22, z], [z > 0 ? 0.3 : -0.3, 0, -0.2]);
         mesh(new THREE.ConeGeometry(0.05, 0.35, 8), toon(0xe8dcc0), cabeza, [-0.1, 0.25, z], [z > 0 ? 0.4 : -0.4, 0, 1.0]); // cuernos
       }
@@ -133,7 +161,11 @@ export function dragon() {
       const fuego = mesh(new THREE.SphereGeometry(0.1, 12, 10), glow(0xffa030, 3), cabeza, [0.35, -0.04, 0], null, [2, 0.6, 1]); fuego.userData.noOutline = true;
       const llama = mesh(new THREE.ConeGeometry(0.2, 0.9, 14, 1, true), glow(0xff8020, 2, { transparent: true, opacity: 0.7, additive: true, depthWrite: false }), cabeza, [1.1, -0.05, 0], [0, 0, Math.PI / 2]); llama.userData.noOutline = true;
       const muzzle = new THREE.Object3D(); muzzle.position.set(0.7, -0.04, 0); cabeza.add(muzzle);
-      return { cabina: [-0.35, 0.92, 0], hombroF: [0.35, 0.4, -0.78], hombroA: [0.35, 0.4, 0.78], cuello, cabeza, mand, fuego, llama, muzzle };
+      // remaches dorados en el lomo y el cuello (lado cámara)
+      const mRemache = toon(0xd8a83a, { rim: 0xfff4c0, rimStrength: 0.6 });
+      for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; mesh(new THREE.SphereGeometry(0.035, 8, 6), mRemache, torso, [-0.05 + Math.sin(a) * 0.9, 0.45 + Math.cos(a) * 0.52, -0.62]).userData.noOutline = true; }
+      for (let i = 0; i < 3; i++) mesh(new THREE.SphereGeometry(0.03, 8, 6), mRemache, cuello, [i * 0.22, 0.05, -0.22]).userData.noOutline = true;
+      return { cabina: [-0.35, 0.92, 0], hombroF: [0.35, 0.4, -0.78], hombroA: [0.35, 0.4, 0.78], cuello, cabeza, mand, fuego, llama, muzzle, mOjo };
     },
     sombrero(cabeza, M) { // corona
       const oro = toon(0xe8b830, { rim: 0xfff4c0, rimStrength: 0.6 });
@@ -184,8 +216,8 @@ export function dragon() {
         const n = gMembAtras.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, -1); }
       Z.alas = [];
       for (const s of [-1, 1]) {
-        const ala = group(t, [-0.05, 0.95, s * 0.45], [0, s > 0 ? -1.8 : 1.5, 0]); // el ala de atrás barre hacia adelante: no se sale por la derecha
-        const in2 = group(ala, [0, 0, 0], [s > 0 ? 1.05 : 0.4, 0, 0.55]); // el ala de adelante muestra la membrana (no de canto) in2.scale.setScalar(1.3); // alas más chicas y paradas: no se salen del borde
+        const ala = group(t, [-0.05, 0.95, s * 0.45], [0, s > 0 ? -2.05 : 1.5, 0]); // el ala de atrás barre hacia adelante: no se sale por la derecha
+        const in2 = group(ala, [0, 0, 0], [s > 0 ? 1.05 : 0.4, 0, 0.55]); if (s > 0) in2.scale.setScalar(0.8); // ala de atrás más chica y pegada // el ala de adelante muestra la membrana (no de canto) in2.scale.setScalar(1.3); // alas más chicas y paradas: no se salen del borde
         mesh(gMemb, mMemb, in2); mesh(gMembAtras, mMemb, in2);
         for (const [x, y] of [[1.3, 0.55], [1.25, -0.1], [0.85, -0.3], [0.45, -0.45]]) { const l = Math.hypot(x, y); const c = mesh(new THREE.CylinderGeometry(0.02, 0.035, l, 6), M.base, in2, [x / 2, y / 2, 0.01], [0, 0, -Math.atan2(x, y)]); c.userData.noOutline = true; }
         mesh(new THREE.ConeGeometry(0.04, 0.16, 6), M.hueso, in2, [1.35, 0.62, 0], [0, 0, -1.0]);
@@ -193,7 +225,7 @@ export function dragon() {
       }
       // cola con púas
       Z.cola = [];
-      let padre = group(t, [-0.9, 0.3, 0], [0, 0, 1.9]);
+      let padre = group(t, [-0.9, 0.3, 0], [0, 0, 2.5]); // cola baja y recogida: no se sale por la derecha
       for (let i = 0; i < 6; i++) {
         const s = group(padre, i ? [0, 0.22, 0] : [0, 0, 0]);
         mesh(new THREE.SphereGeometry(0.16 - i * 0.02, 12, 10), i % 2 ? M.placaLisa : M.base, s, [0, 0.1, 0], null, [1, 1.3, 1]);
@@ -204,11 +236,17 @@ export function dragon() {
     },
     anim(Z, accion, k, at, t) {
       const c = Z.ch;
-      const fuego = accion === 'shoot' ? Math.sin(Math.min(1, k * 1.3) * Math.PI) : 0;
-      c.mand.rotation.z = -0.08 - fuego * 0.6 - Math.abs(Math.sin(t * 1.5)) * 0.05;
+      // el fuego sale con el golpe (k ≥ 0.38), después de la carga
+      const kf = accion === 'shoot' ? Math.max(0, (k - 0.38) / 0.62) : 0;
+      const fuego = kf > 0 ? Math.sin(Math.min(1, kf * 1.3) * Math.PI) : 0;
+      const abre = Math.max(fuego * 0.6, accion === 'shoot' ? 0.3 * smooth(0, 0.3, k) * (1 - smooth(0.45, 0.6, k)) : 0); // boca entreabierta mientras carga
+      c.mand.rotation.z = -0.08 - abre - Math.abs(Math.sin(t * 1.5)) * 0.05;
       c.cuello.rotation.z = -0.5 + Math.sin(t * 1.1) * 0.06 - fuego * 0.25;
       c.llama.visible = fuego > 0.3; c.llama.scale.set(1, fuego * (1 + Math.sin(t * 40) * 0.1), 1);
       c.fuego.scale.set(2 + fuego * 2, 0.6 + fuego, 1);
+      // ojos y garganta a media luz en reposo; a pleno sólo al disparar
+      const luz = accion === 'shoot' ? 0.5 + 0.5 * smooth(0, 0.3, k) : 0.5;
+      c.mOjo.color.setHex(0xffc030).multiplyScalar(3 * luz); c.fuego.material.color.setHex(0xffa030).multiplyScalar(3 * luz);
       const aleteo = accion === 'summon' ? k * 0.6 : 0;
       if (accion === 'summon') { Z.hombroA.rotation.z *= 0.7; c.mand.rotation.z -= k * 0.5; } // ruge y alza el mangual sin esconderlo
       Z.alas.forEach(({ ala, s }) => (ala.rotation.x = s * (Math.sin(t * (accion === 'walk' ? 4 : 1.5)) * 0.12 + aleteo)));
@@ -232,7 +270,7 @@ export function rockstar() {
         g.fillStyle = '#ff40c0'; g.beginPath(); const z = [[0.78, 0.2], [0.7, 0.42], [0.76, 0.42], [0.68, 0.62], [0.84, 0.36], [0.77, 0.36], [0.83, 0.2]]; g.moveTo(z[0][0] * S, z[0][1] * S); for (const [x, y] of z) g.lineTo(x * S, y * S); g.fill();
       });
       // torre de amplificadores: gabinete grande abajo (dos parlantes) y el cabezal más chico arriba, torcido
-      const mTolex = toon(0x3a2f48, { rim: 0xff58d0, rimStrength: 0.75 });
+      const mTolex = toon(0x3a2f48, { rim: 0xff58d0, rimStrength: 0.75 }); M.tinte.push(mTolex); // se tiñe al invocar
       mesh(roundedBox(1.3, 0.92, 1.62, 0.1, 2), mTolex, torso, [0, 0.3, 0]);
       const cab = group(torso, [-0.05, 0.98, 0], [0, 0.1, 0.04]);
       mesh(roundedBox(1.0, 0.44, 1.3, 0.08, 2), mTolex, cab);
@@ -318,7 +356,7 @@ export function rockstar() {
       for (const h of [Z.hombroF, Z.hombroA]) {
         const f = group(h, [-0.05, 0.28, 0], [0, 0, -0.5]);
         mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.2, 14), M.oscuro, f);
-        mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14), glow(0xfff0f8, 2.6), f, [0, 0.11, 0]).userData.noOutline = true;
+        mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14), glow(0xfff0f8, 1.3), f, [0, 0.11, 0]).userData.noOutline = true;
         Z.focos.push(f);
       }
     },
@@ -328,6 +366,7 @@ export function rockstar() {
       Z.focos.forEach((f, i) => (f.rotation.x = Math.sin(t * 1.3 + i * 2) * 0.3));
       Z.piloto.cabeza.rotation.z += accion === 'shoot' ? Math.sin(t * 16) * 0.12 : 0;
       if (accion === 'summon') Z.hombroF.rotation.z *= 0.5; // la guitarra no tapa la cara
+      if (accion === 'shoot' && k < 0.3) Z.hombroF.rotation.z += Math.sin(at * 20 * Math.PI * 2) * 0.15 * (1 - smooth(0.24, 0.3, k)); // rasgueo de carga
     },
   });
 }

@@ -94,12 +94,16 @@ export function escorpion() {
       // disparo en dos tiempos bien distintos:
       //  carga (k 0–0.26): la cola se echa atrás y se enrosca apretada, el aguijón brilla cargando
       //  picotazo (k 0.26–0.6): la cola se estira y latiguea por encima de la cabina, aguijón adelante con estallido
+      // latigazo de la base de la cola (grados, + = hacia delante): recogida −15° (k 0–0.30), golpe +55° (0.30–0.40),
+      // rebote −8° y vuelta al reposo
       const sh = accion === 'shoot';
-      const carga = sh ? smooth(0, 0.22, k) * (1 - smooth(0.24, 0.3, k)) : 0;
-      const pica = sh ? smooth(0.24, 0.32, k) * (1 - smooth(0.55, 0.85, k)) : 0;
+      const carga = sh ? smooth(0, 0.30, k) * (1 - smooth(0.30, 0.36, k)) : 0;
+      const pica = sh ? smooth(0.30, 0.40, k) * (1 - smooth(0.46, 0.56, k)) : 0;
+      const rebote = sh ? smooth(0.46, 0.56, k) * (1 - smooth(0.56, 0.8, k)) : 0;
+      const ang = (-15 * carga + 55 * pica - 8 * rebote) * Math.PI / 180;
       Z.cola.forEach((s, i) => {
         const reposo = (i ? -0.32 : 0) + Math.sin(t * 2 - i * 0.5) * 0.04 * (1 - carga - pica);
-        s.rotation.z = i ? reposo - carga * 0.14 + pica * (i < 6 ? 0.13 : -0.15) : reposo + carga * 0.55 - pica * 0.8; // arco alto: la cola pasa por arriba de la cúpula
+        s.rotation.z = i ? reposo - carga * 0.14 + pica * (i < 6 ? 0.13 : -0.15) : reposo - ang; // arco alto: la cola pasa por arriba de la cúpula
       });
       const latido = Math.abs(Math.sin(t * 5)) * 0.4 * (1 - pica);
       Z.aguijon.scale.setScalar(1 + latido + carga * (0.6 + Math.abs(Math.sin(t * 30)) * 0.3) + pica * 0.3);
@@ -115,7 +119,7 @@ export function escorpion() {
 export function omega() {
   return zombot({
     mundo: 5, locomocion: 'flota', oxido: 0, carga: 0.6,
-    colores: { base: 0xe2e6ef, oscuro: 0x353a4a, acento: 0x7a84a0, luz: 0xff3a8a, uniforme: 0x3a3a52, ojos: 0x40f0ff, vidrio: 0xffc8e8, rim: 0xd8f4ff },
+    colores: { base: 0xe2e6ef, oscuro: 0x353a4a, acento: 0x2e3446, luz: 0xff3a8a, uniforme: 0x3a3a52, ojos: 0x40f0ff, vidrio: 0xffc8e8, rim: 0xd8f4ff },
     chasis(torso, M) {
       const huevo = mesh(new THREE.SphereGeometry(0.78, 32, 22), M.placaLisa, torso, [0, 0.4, 0], null, [1.05, 0.9, 1.05]);
       huevo.userData.outlineThickness = 0.016;
@@ -134,7 +138,7 @@ export function omega() {
     },
     sombrero(cabeza, M) { // visor cibernético
       mesh(new THREE.TorusGeometry(0.265, 0.04, 8, 28, Math.PI * 1.2), M.oscuro, cabeza, [-0.02, 0.17, 0], [Math.PI / 2, 0.45, -Math.PI * 0.6]);
-      mesh(roundedBox(0.05, 0.05, 0.34, 0.02, 1), glow(0x40f0ff, 2.6), cabeza, [0.2, 0.22, -0.02], [0, 0.35, -0.5]).userData.noOutline = true; // visor en la frente
+      mesh(roundedBox(0.05, 0.05, 0.34, 0.02, 1), glow(0x40f0ff, 1.3), cabeza, [0.2, 0.22, -0.02], [0, 0.35, -0.5]).userData.noOutline = true; // visor en la frente
       mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), M.metal, cabeza, [-0.1, 0.35, 0.12], [0.3, 0, 0.2]);
       mesh(new THREE.SphereGeometry(0.03, 8, 6), M.luz, cabeza, [-0.13, 0.5, 0.17]).userData.noOutline = true;
     },
@@ -167,16 +171,16 @@ export function omega() {
     },
     extras(Z, M) {
       // mástil curvo en la espalda que sostiene el halo (antes flotaba suelto)
-      const mastil = new THREE.CatmullRomCurve3([[-0.7, 0.75, 0], [-0.82, 1.2, 0], [-0.6, 1.62, 0], [-0.46, 1.74, 0]].map((v) => new THREE.Vector3(...v)));
+      const mastil = new THREE.CatmullRomCurve3([[-0.7, 0.75, 0], [-0.84, 1.26, 0], [-0.62, 1.74, 0], [-0.46, 1.86, 0]].map((v) => new THREE.Vector3(...v)));
       mesh(new THREE.TubeGeometry(mastil, 12, 0.045, 8), M.oscuro, Z.torso);
-      mesh(new THREE.SphereGeometry(0.07, 10, 8), M.luz, Z.torso, [-0.46, 1.74, 0]).userData.noOutline = true;
-      const halo = group(Z.torso, [0, 1.75, 0]);
-      mesh(new THREE.TorusGeometry(0.42, 0.03, 8, 40), M.luz, halo, null, [Math.PI / 2, 0, 0]).userData.noOutline = true;
+      mesh(new THREE.SphereGeometry(0.07, 10, 8), M.luz, Z.torso, [-0.46, 1.86, 0]).userData.noOutline = true;
+      const halo = group(Z.torso, [0, 1.87, 0]); // por encima de los ojos del piloto
+      mesh(new THREE.TorusGeometry(0.42, 0.015, 8, 40), M.luz, halo, null, [Math.PI / 2, 0, 0]).userData.noOutline = true;
       for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; mesh(new THREE.OctahedronGeometry(0.05), M.placaLisa, halo, [Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42]); }
       Z.halo = halo;
     },
     anim(Z, accion, k, at, t) {
-      Z.halo.rotation.y = t * 1.2; Z.halo.position.y = 1.75 + Math.sin(t * 2) * 0.015;
+      Z.halo.rotation.y = t * 1.2; Z.halo.position.y = 1.87 + Math.sin(t * 2) * 0.015;
       if (accion === 'summon') Z.hombroF.rotation.z *= 0.45; // el cañón no tapa la cara del piloto
       const latido = 1 + Math.abs(Math.sin(t * 3)) * 0.18;
       Z.ch.nucleo.scale.setScalar(latido); Z.ch.anillo.rotation.z = t * 2;
@@ -191,7 +195,7 @@ export function omega() {
 // Arpón con soga en un brazo, ancla enorme en el otro, salvavidas y periscopio. Piloto: capitán zombi.
 export function kraken() {
   return zombot({
-    mundo: 6, locomocion: 'tentaculos', oxido: 10, carga: 0.5,
+    mundo: 6, locomocion: 'tentaculos', oxido: 10, carga: 0.5, adelante: 0.1,
     colores: { base: 0xb88a42, oscuro: 0x2c3e48, acento: 0x3f7f8a, luz: 0x60e8ff, tentaculo: 0x8a4aa0, ventosa: 0xf2b8c8, uniforme: 0x1e2a48, rim: 0xd0f4ff, vidrio: 0xc8f0ff },
     chasis(torso, M) {
       const perfil = [[0, -0.15], [0.62, -0.15], [0.72, 0.0], [0.78, 0.4], [0.74, 0.8], [0.6, 1.0], [0, 1.02]].map(([x, y]) => new THREE.Vector2(x, y));

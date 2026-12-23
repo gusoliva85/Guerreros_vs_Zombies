@@ -1,7 +1,7 @@
 // Interfaz en DOM sobre el canvas: banco de tarjetas, raciones, pala, progreso, banners y pantallas.
 import * as THREE from 'three';
 import './hud.css';
-import { SOLDADOS, ZOMBIS, MUNDOS } from '../game/config.js';
+import { SOLDADOS, ZOMBIS, MUNDOS, DIFICULTAD, ORDEN_DIFICULTAD } from '../game/config.js';
 
 const PALA_SVG = `<svg viewBox="0 0 64 64"><g stroke="#1a1220" stroke-width="3.5" stroke-linejoin="round">
 <rect x="29" y="6" width="7" height="32" rx="3" fill="#8a5a2a"/><rect x="22" y="3" width="21" height="8" rx="4" fill="#5d3a1a"/>
@@ -73,14 +73,15 @@ export class HUD {
     const sig = prog.siguiente(mundo.id);
     const nodos = mundo.niveles.map((lv, i) => {
       const id = `${mundo.id}-${i + 1}`, hecho = prog.completado(id), actual = i === sig, bloq = i > sig;
+      const medalla = prog.medalla && prog.medalla(id) ? ' medalla' : '';
       const premio = lv.recompensa && this.thumbs[lv.recompensa] ? `<div class="premio" style="background-image:url(${this.thumbs[lv.recompensa]})"></div>` : '';
-      return `<div class="nodo ${hecho ? 'hecho' : ''} ${actual ? 'actual' : ''} ${bloq ? 'bloqueado' : ''}" data-i="${i}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" title="Día ${i + 1}${lv.recompensa ? ' — recompensa: ' + SOLDADOS[lv.recompensa].nombre : ''}">${premio}<span class="num cartoon">${i + 1}</span></div>`;
+      return `<div class="nodo ${hecho ? 'hecho' : ''}${medalla} ${actual ? 'actual' : ''} ${bloq ? 'bloqueado' : ''}" data-i="${i}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" title="Día ${i + 1}${lv.recompensa ? ' — recompensa: ' + SOLDADOS[lv.recompensa].nombre : ''}">${premio}<span class="num cartoon">${i + 1}</span></div>`;
     }).join('');
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] * 11 + ' ' + p[1] * 4.4).join(' ');
     const s = this._screen('mapa', `
       <button class="btn-grande sec btn-volver" id="volver">◀ Menú</button>
       ${onPrev ? '<button class="btn-grande sec mundo-flecha izq" id="prev">◀</button>' : ''}${onNext ? '<button class="btn-grande sec mundo-flecha der" id="next">▶</button>' : ''}
-      <div class="mapa-titulo cartoon">Mundo ${mundo.id}: ${mundo.nombre}</div><div class="mapa-sub">${mundo.subtitulo}</div>
+      <div class="mapa-titulo cartoon">Mundo ${mundo.id}: ${mundo.nombre}</div><div class="mapa-sub">${mundo.subtitulo}${prog.dificultad ? ` · <span class="mapa-dif">${DIFICULTAD[prog.dificultad].icono} ${DIFICULTAD[prog.dificultad].nombre}</span>` : ''}</div>
       <div class="mapa-camino"><svg class="ruta" viewBox="0 0 1100 440" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#1a1220" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${d}" fill="none" stroke="#e9d9a6" stroke-width="12" stroke-dasharray="2 26" stroke-linecap="round"/></svg>${nodos}</div>`, '');
     s.querySelectorAll('.nodo').forEach((el) => el.addEventListener('click', () => { const i = +el.dataset.i; if (i <= sig) { this.closeScreen('mapa'); onPick(i); } }));
@@ -145,6 +146,25 @@ export class HUD {
     requestAnimationFrame(hayMas);
     ir.addEventListener('click', () => { this.closeScreen('seleccion'); onConfirm([...elegidos]); });
     s.querySelector('#volver').addEventListener('click', () => { this.closeScreen('seleccion'); onBack(); });
+  }
+
+  /** Elegir la dificultad de la campaña (queda fija). onPick(id) · onBack opcional. */
+  showDificultad({ onPick, onBack, titulo = 'ELEGÍ LA DIFICULTAD' }) {
+    const s = this._screen('dificultad', `<div class="panel dif-panel"><h2 class="cartoon">${titulo}</h2>
+      <p class="dif-sub">Queda fija para toda la campaña. Si un nivel se pone imposible, el cabo te va a ofrecer bajar un cambio.</p>
+      <div class="dif-ops">${ORDEN_DIFICULTAD.map((k) => `<button class="dif-op dif-${k}" data-d="${k}"><span class="dif-ico">${DIFICULTAD[k].icono}</span>
+        <span class="dif-nom cartoon">${DIFICULTAD[k].nombre}</span><span class="dif-desc">${DIFICULTAD[k].desc}</span></button>`).join('')}</div>
+      ${onBack ? '<button class="btn-grande sec" id="dif-volver">Volver</button>' : ''}</div>`);
+    s.querySelectorAll('.dif-op').forEach((b) => b.addEventListener('click', () => { this.onSfx && this.onSfx('boton'); this.closeScreen('dificultad'); onPick(b.dataset.d); }));
+    if (onBack) s.querySelector('#dif-volver').addEventListener('click', () => { this.closeScreen('dificultad'); onBack(); });
+  }
+
+  /** Confirmación simple (sí / no). */
+  confirmar({ titulo, texto, si = 'SÍ', no = 'NO', onSi, onNo }) {
+    const s = this._screen('confirmar', `<div class="panel"><h2 class="cartoon">${titulo}</h2><p style="max-width:460px;margin:8px auto 18px">${texto}</p>
+      <button class="btn-grande" id="cf-si">${si}</button><button class="btn-grande sec" id="cf-no">${no}</button></div>`);
+    s.querySelector('#cf-si').addEventListener('click', () => { this.closeScreen('confirmar'); onSi && onSi(); });
+    s.querySelector('#cf-no').addEventListener('click', () => { this.closeScreen('confirmar'); onNo && onNo(); });
   }
 
   showRecompensa(id, onOk) {
@@ -268,7 +288,7 @@ export class HUD {
    * Opciones: calidad gráfica (se aplica al recargar), volumen de música/efectos y silencio (en vivo), tutorial.
    * calidad: { elegida, actual, forzada, degradada }  audio: { music, sfx, mute }
    */
-  showOpciones({ calidad, audio, onCalidad, onAudio, onTutorial, enPartida = false, onBack }) {
+  showOpciones({ calidad, audio, onCalidad, onAudio, onTutorial, dificultad = null, onNuevaCampana = null, enPartida = false, onBack }) {
     if (this.root.querySelector('#opciones-p:not(.oculta)')) return;
     const NOMBRES = { auto: 'Auto', alta: 'Alta (PC)', celular: 'Celular', minima: 'Mínima' };
     const inicial = calidad.forzada || calidad.elegida, alArrancar = calidad.forzada || (calidad.arranque ?? calidad.elegida);
@@ -290,6 +310,8 @@ export class HUD {
           <label>Música <input type="range" min="0" max="1" step="0.05" value="${audio.music}" id="op-vm"><span class="op-val" id="op-vm-v"></span></label>
           <label>Efectos <input type="range" min="0" max="1" step="0.05" value="${audio.sfx}" id="op-vs"><span class="op-val" id="op-vs-v"></span></label>
           <label class="op-mute"><span>Silenciar todo</span><button class="op-switch ${audio.mute ? 'on' : ''}" id="op-mute" role="switch" aria-checked="${!!audio.mute}"><i></i></button></label>
+          <h3 class="op-h-tuto">Dificultad</h3><div class="op-nota">${dificultad ? `${DIFICULTAD[dificultad].icono} <b>${DIFICULTAD[dificultad].nombre}</b> — fija para esta campaña.` : 'Se elige al empezar la campaña.'}</div>
+          ${onNuevaCampana ? '<button class="btn-chico op-nueva" id="op-nueva">↺ Campaña nueva</button>' : ''}
         </div>
       </div>
       <button class="btn-grande" id="op-listo">LISTO</button></div>`);
@@ -308,6 +330,7 @@ export class HUD {
       this.onSfx && this.onSfx('tarjeta');
     }));
     $('#recargar').addEventListener('click', () => location.reload());
+    if (onNuevaCampana) $('#op-nueva').addEventListener('click', () => { this.onSfx && this.onSfx('boton'); this.closeScreen('opciones-p'); onNuevaCampana(); });
     if (onTutorial) $('#tuto').addEventListener('click', () => { this.closeScreen('opciones-p'); onTutorial(); });
     $('#op-listo').addEventListener('click', () => { this.onSfx && this.onSfx('boton'); this.closeScreen('opciones-p'); onBack && onBack(); });
   }
@@ -320,12 +343,17 @@ export class HUD {
   }
 
   showEnd(win) {
+    // tras 2 derrotas seguidas en Normal/Difícil: main.js decide si ofrece bajar la dificultad
+    const bajar = !win && this.alPerder ? this.alPerder() : null;
     const s = this._screen('fin', win
       ? `<div class="panel"><div class="medalla">★</div><h2 class="cartoon">¡VICTORIA!</h2><p>La trinchera resiste. El Cabo Cucharón invita la cena.</p>
          <button class="btn-grande" id="otra">CONTINUAR</button><button class="btn-grande sec" id="menu-b">Menú</button></div>`
       : `<div class="panel"><h2 class="cartoon" style="color:#ff6a4a">¡SE COMIERON<br>TUS RACIONES!</h2><p>Los zombis entraron al búnker... y vaciaron la despensa.</p>
+         ${bajar ? `<div class="bajar-cambio"><p>Dos veces seguidas, soldado... ¿<b>bajamos un cambio</b>? Nadie se entera, palabra de cabo.</p>
+         <button class="btn-chico" id="bajar">${DIFICULTAD[bajar].icono} Seguir en ${DIFICULTAD[bajar].nombre}</button></div>` : ''}
          <button class="btn-grande" id="otra">REINTENTAR</button><button class="btn-grande sec" id="menu-b">Menú</button></div>`);
     s.querySelector('#otra').addEventListener('click', () => this.onEnd && this.onEnd('retry'));
+    if (bajar) s.querySelector('#bajar').addEventListener('click', () => this.onEnd && this.onEnd('bajar', bajar));
     s.querySelector('#menu-b').addEventListener('click', () => this.onEnd && this.onEnd('menu'));
   }
 }

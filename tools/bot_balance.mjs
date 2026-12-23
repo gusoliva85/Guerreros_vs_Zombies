@@ -1,6 +1,6 @@
 // Bot de balance: juega cualquier (mundo, nivel) con los soldados que el jugador tendría desbloqueados.
 // Simula sin dibujar (pasos fijos de 1/40 s) con Math.random con semilla, para comparar antes/después.
-// Uso: node bot_balance.mjs --niveles 1-1,1-3,2-10 --modos bueno,vago --semillas 1,2 [--out res.json]
+// Uso: node bot_balance.mjs --niveles 1-1,1-3,2-10 --modos bueno,vago --semillas 1,2 [--dif facil|normal|dificil] [--out res.json]
 // Modos: "bueno" (estrategia razonable: cocinas + tiradores fuertes + muros + explosivos),
 //        "vago" (sólo cocineros y hasta 3 tiradores baratos: no debería ganar).
 import { chromium } from 'playwright';
@@ -12,6 +12,7 @@ const niveles = arg('niveles', '1-1').split(',').map((s) => s.split('-').map(Num
 const modos = arg('modos', 'bueno,vago').split(',');
 const semillas = arg('semillas', '1').split(',').map(Number);
 const out = arg('out', null);
+const dif = arg('dif', 'normal'); // facil | normal | dificil
 
 /** Soldados desbloqueados al llegar a (mundo, nivel): iniciales + recompensas de todos los niveles anteriores. */
 function desbloqueados(m, n) {
@@ -71,13 +72,13 @@ function mazo(m, n, modo) {
 }
 
 // ---------------- Lógica dentro de la página ----------------
-async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mareaMin }) {
+async function jugarEnPagina({ m, n, cartas, modo, seed, dpsTabla, aaTabla, mareaMin, dif }) {
   const G = window.__gvz; const S = G.cfg.SOLDADOS;
   let s0 = seed >>> 0;
   Math.random = () => { s0 = (s0 + 0x6d2b79f5) >>> 0; let t = s0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   if (!G.stage.__renderOrig) { G.stage.__renderOrig = G.stage.render; }
   G.stage.render = () => {};
-  await G.jugar(m, n - 1, cartas);
+  await G.jugar(m, n - 1, cartas, false, dif);
   const t0 = performance.now();
   while (!(G.game && G.game.state === 'playing')) { await new Promise((r) => setTimeout(r, 50)); if (performance.now() - t0 > 60000) return { error: 'no arranca' }; }
   const g = G.game; g.paused = true;
@@ -236,10 +237,10 @@ for (const [m, n] of niveles) for (const modo of modos) for (const seed of semil
   const mareaMin = MUNDOS[m - 1].niveles[n - 1].mareaMin || 5;
   let r = null;
   for (let intento = 0; intento < 3 && !r; intento++) {
-    try { r = await page.evaluate(jugarEnPagina, { m, n, cartas, modo, seed, dpsTabla, aaTabla, mareaMin }); }
+    try { r = await page.evaluate(jugarEnPagina, { m, n, cartas, modo, seed, dpsTabla, aaTabla, mareaMin, dif }); }
     catch (e) { console.error(`reintento ${m}-${n} ${modo} s${seed}:`, e.message.split('\n')[0]); await nuevaPagina(); }
   }
-  r = { nivel: `${m}-${n}`, modo, seed, cartas: cartas.join(' '), ...(r || { error: 'fallo' }) };
+  r = { nivel: `${m}-${n}`, dif, modo, seed, cartas: cartas.join(' '), ...(r || { error: 'fallo' }) };
   resultados.push(r);
   console.log(JSON.stringify(r));
   if (out) fs.writeFileSync(out, JSON.stringify(resultados, null, 1));

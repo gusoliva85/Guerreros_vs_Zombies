@@ -37,6 +37,9 @@ export class Game {
     this.world = new THREE.Group(); this.scene.add(this.world);
     this.vfx = new VFX(this.world, this.camera, stage.renderer);
     this.raciones = nivel.racionesIniciales ?? ECONOMIA.racionesIniciales;
+    // dificultad: raciones más seguido (cocineros y cielo), zombis más/menos duros y rápidos
+    this.ritmoRaciones = ECONOMIA.ritmoRaciones / (nivel.kRitmo || 1);
+    this.kVida = nivel.kVida || 1; this.kVel = nivel.kVel || 1;
     this.grid = Array.from({ length: GRID.rows }, () => Array(GRID.cols).fill(null));
     this.soldiers = []; this.zombies = []; this.projectiles = []; this.pickups = []; this.tanks = [];
     this.timers = [];
@@ -49,7 +52,7 @@ export class Game {
     this.speed = 1;
     this.paused = false;
     this.wave = { idx: 0, timer: nivel.primeraOleada, spawnedAll: false, total: nivel.oleadas.length };
-    this.skyTimer = nivel.sinCielo ? Infinity : ECONOMIA.caidaCielo.primera * ECONOMIA.ritmoRaciones;
+    this.skyTimer = nivel.sinCielo ? Infinity : ECONOMIA.caidaCielo.primera * this.ritmoRaciones;
     this.tumbas = [];
     this.charcos = [];
     for (const [c, r] of nivel.tumbas || []) this._spawnTumba(c, r);
@@ -759,7 +762,7 @@ export class Game {
     const shadow = blobShadow(0.8);
     this.world.add(model.root, shadow);
     const z = { id, def, model, shadow, mats: collectMaterials(model.root), r, x, dir: -1, hp: def.vida, armor: def.armadura, armorStage: 0,
-      slowT: 0, flash: 0, dying: false, eating: null, biteT: 0, armLost: false, groanT: R(3, 12), speedJitter: R(0.9, 1.1), dieT: 0 };
+      slowT: 0, flash: 0, dying: false, eating: null, biteT: 0, armLost: false, groanT: R(3, 12), speedJitter: R(0.9, 1.1) * this.kVel, dieT: 0 };
     z.comp = ZCOMP[def.tipo] || null;
     z.comp && z.comp.alAparecer && z.comp.alAparecer(this, z);
     if (this.brillantesPendientes > 0 && this.wave.idx > 0 && Math.random() < 0.18) { this.brillantesPendientes--; z.brillante = true; }
@@ -769,6 +772,7 @@ export class Game {
 
   _damageZombie(z, dmg, src) {
     if (z.dying) return;
+    dmg /= this.kVida; // dificultad: equivale a escalar la vida y la armadura sin tocar los umbrales de daño
     if (z.jefeSeg) { this._danarJefe(dmg, z.r); return; }
     z.flash = 1;
     z.model.play('hurt');
@@ -818,7 +822,7 @@ export class Game {
   /** Muerte por explosión: queda chamuscado y se deshace en ceniza. */
   _carbonize(z) {
     if (z.dying) return;
-    if (z.jefeSeg) { this._danarJefe(1800, z.r); return; }
+    if (z.jefeSeg) { this._danarJefe(1800 / this.kVida, z.r); return; }
     z.dying = true; z.eating = null; z.carbon = true; z.dieT = 0; z.dieDur = 1.2;
     setTint(z.mats, 0x2a2420, 1);
     this.lastDeath = { x: z.x, r: z.r };
@@ -872,7 +876,7 @@ export class Game {
   /** El perro se traga al zombi entero. */
   _tragar(z, s) {
     if (z.dying) return;
-    if (z.jefeSeg) { this._danarJefe(900, z.r); return; }
+    if (z.jefeSeg) { this._danarJefe(900 / this.kVida, z.r); return; }
     z.dying = true; z.eating = null; z.tragado = s; z.dieT = 0; z.dieDur = 0.35;
     this.vfx.dust(_v.set(z.x, 0.4, z.r), 8, 0.8);
     this._soltarAdrenalina(z);
@@ -1181,7 +1185,7 @@ export class Game {
     if (this.state === 'playing') {
       for (const id in this.cooldowns) this.cooldowns[id] = Math.max(0, this.cooldowns[id] - dt);
       this.skyTimer -= dt;
-      if (this.skyTimer <= 0) { this.skyTimer = R(ECONOMIA.caidaCielo.intervaloMin, ECONOMIA.caidaCielo.intervaloMax) * ECONOMIA.ritmoRaciones; this._spawnPickup('fall'); }
+      if (this.skyTimer <= 0) { this.skyTimer = R(ECONOMIA.caidaCielo.intervaloMin, ECONOMIA.caidaCielo.intervaloMax) * this.ritmoRaciones; this._spawnPickup('fall'); }
       this._updateWaves(dt);
     }
     this._fogatas = this.soldiers.filter((s) => s.def.tipo === 'fogata');

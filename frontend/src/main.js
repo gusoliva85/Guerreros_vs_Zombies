@@ -12,7 +12,7 @@ import { liberarFusionadas } from './models/optimizar.js';
 import { HUD } from './ui/hud.js';
 import { makeThumbs } from './ui/thumbs.js';
 import { Game } from './game/game.js';
-import { SOLDADOS, ZOMBIS, MUNDOS, construirNivel } from './game/config.js';
+import { SOLDADOS, ZOMBIS, MUNDOS, DIFICULTAD, construirNivel } from './game/config.js';
 import { progreso } from './game/progreso.js';
 import { aplicarAmbiente, actualizarAmbiente } from './core/ambiente.js';
 import { MOVIL, CALIDAD, CAIDAS_GPU, iniciarMovil, registrarCaidaGpu, gpuEstable,
@@ -66,14 +66,27 @@ function abrirOpciones(enPartida) {
     onCalidad: (v) => { calElegida = v; elegirCalidad(v); },
     onAudio: ({ music, sfx, mute }) => { volumes = { music, sfx }; mudo = mute; aplicarAudio(); guardarAudio(); },
     enPartida,
+    dificultad: progreso.dificultad,
+    onNuevaCampana: enPartida ? null : () => { hud.closeScreen('menu'); nuevaCampana(); },
     // en partida sólo se ofrece en el Día 1 (el tutorial explica ese nivel); desde el menú, siempre
     onTutorial: enPartida && !(game && game.nivel && game.nivel.id === '1-1') ? null : () => {
       marcarTutorial(false);
       if (enPartida) { hud.closeScreen('pausa'); game.paused = false; iniciarTutorial(); return; }
       hud.closeScreen('menu'); audio.unlock();
-      tutoForzado = true; actual = { nivel: construirNivel(1, 0), soldados: ['cocinero', 'pistolero'] }; startGame(true);
+      tutoForzado = true; actual = { nivel: construirNivel(1, 0, dif()), soldados: ['cocinero', 'pistolero'] }; startGame(true);
     },
   });
+}
+// Dificultad fija de la campaña (Normal hasta que se elija).
+const dif = () => progreso.dificultad || 'normal';
+/** Empezar a jugar: si la campaña todavía no tiene dificultad, se elige primero (y queda fija). */
+function irAlMapa() {
+  if (progreso.dificultad) return showMapa();
+  hud.showDificultad({ onPick: (d) => { progreso.elegirDificultad(d); showMapa(); }, onBack: () => showMenu() });
+}
+function nuevaCampana() {
+  hud.confirmar({ titulo: '¿CAMPAÑA NUEVA?', texto: 'Se borran los niveles ganados, los soldados reclutados y las medallas. Vas a elegir la dificultad de nuevo.',
+    si: 'EMPEZAR DE CERO', no: 'MEJOR NO', onSi: () => { progreso.reiniciar(); mundoIdx = 0; irAlMapa(); }, onNo: () => showMenu() });
 }
 let game = null;
 let field = null;
@@ -152,7 +165,7 @@ let showMapaTrasMenu = false;
 function showMenu() {
   if (showMapaTrasMenu) { showMapaTrasMenu = false; menuScene(); return showMapa(); }
   menuScene();
-  hud.showMenu(() => { audio.unlock(); audio.sfx('boton'); showMapa(); }, () => { audio.unlock(); abrirOpciones(false); });
+  hud.showMenu(() => { audio.unlock(); audio.sfx('boton'); irAlMapa(); }, () => { audio.unlock(); abrirOpciones(false); });
 }
 function menuScene() {
   clearDecor();
@@ -205,7 +218,7 @@ function showMapa(cambioDeMundo = false) {
     onBack: () => showMenu(),
     onPick: (idx) => {
       audio.sfx('boton');
-      const nivel = construirNivel(mundo.id, idx);
+      const nivel = construirNivel(mundo.id, idx, dif());
       const disponibles = progreso.datos.desbloqueados.filter((id) => SOLDADOS[id]);
       const lanzar = (soldados) => { actual = { nivel, soldados }; startGame(true); };
       if (disponibles.length <= nivel.espacios) lanzar(disponibles);
@@ -265,7 +278,12 @@ async function startGame(cinematic) {
   tutoForzado = false;
 }
 
-hud.onEnd = (what) => {
+// Tras perder: con 2 derrotas seguidas en el mismo nivel se ofrece bajar la dificultad (no en Fácil ni en el tutorial).
+hud.alPerder = () => {
+  const n = actual ? progreso.perder(actual.nivel.id) : 0;
+  return n >= 2 && actual.nivel.dificultad === dif() ? progreso.masFacil() : null;
+};
+hud.onEnd = (what, arg) => {
   cortarTutorial();
   hud.closeScreen('fin');
   const gano = game && game.state === 'won';
@@ -277,6 +295,14 @@ hud.onEnd = (what) => {
     if (nuevo) { audio.sfx('victoria'); hud.showRecompensa(nuevo, () => { menuScene(); showMapa(); }); }
     else showMapa();
     return;
+  }
+  if (what === 'bajar') {
+    // "¿bajamos un cambio?": la única forma de cambiar la dificultad a mitad de campaña (sólo hacia abajo)
+    progreso.elegirDificultad(arg);
+    if (progreso.datos.derrotas) delete progreso.datos.derrotas[actual.nivel.id];
+    actual = { ...actual, nivel: construirNivel(actual.nivel.mundo, actual.nivel.idx, arg) };
+    hud.aviso(`${DIFICULTAD[arg].icono} Dificultad: <b>${DIFICULTAD[arg].nombre}</b>`, 3);
+    return startGame(false);
   }
   if (what === 'retry') startGame(false);
   else { if (game) { game.dispose(); game = null; } showMenu(); }
@@ -372,8 +398,8 @@ window.__gvz = { stage, calidad: { nombre: CALIDAD_NOMBRE, elegida: CALIDAD_ELEG
   /** tools/retratos.mjs: genera todos los retratos. */
   generarRetratos: () => makeThumbs(LISTA_RETRATOS(), 'image/webp', 0.88),
   /** Pruebas: jugar un nivel directamente. */
-  jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false) {
-    for (const p of ['menu', 'mapa', 'seleccion', 'fin', 'pausa', 'opciones-p', 'premio']) hud.closeScreen(p); actual = { nivel: construirNivel(mundo, idx), soldados }; return startGame(cine); },
+  jugar(mundo = 1, idx = 3, soldados = Object.keys(SOLDADOS), cine = false, dificultad = dif()) {
+    for (const p of ['menu', 'mapa', 'seleccion', 'fin', 'pausa', 'opciones-p', 'premio', 'dificultad', 'confirmar']) hud.closeScreen(p); actual = { nivel: construirNivel(mundo, idx, dificultad), soldados }; return startGame(cine); },
   startGame(cine = false) { if (!actual) actual = { nivel: construirNivel(1, 3), soldados: ['cocinero', 'pistolero', 'ametrallador', 'mortero', 'bazuca', 'sacos', 'dinamitero', 'mina'] }; return startGame(cine); },
 };
 

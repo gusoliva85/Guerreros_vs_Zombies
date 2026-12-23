@@ -21,7 +21,7 @@ function materiales(cfg) {
     rim: c.rim ?? 0xf0ffd0, rimStrength: cfg.rimFuerza ?? 0.35,
   });
   return {
-    placa: placa('p', c.base, { hazard: cfg.franjas ? [[0.8, 0.12]] : null, text: [{ s: `ZB-0${cfg.mundo}`, x: cfg.textoX ?? 0.74, y: 0.42, size: 64, color: '#f2e8c8', sx: 0.75 }] }),
+    placa: placa('p', c.base, { hazard: cfg.franjas ? [[0.8, 0.12]] : null, text: [{ s: `ZB-0${cfg.mundo}`, x: cfg.textoX ?? 0.74, y: 0.42, size: cfg.textoTam ?? 64, color: '#f2e8c8', sx: 0.75 }] }),
     placaLisa: placa('l', c.base),
     placaOsc: placa('o', c.oscuro, { rust: 3 }),
     base: toon(c.base, { rim: c.rim ?? 0xf0ffd0, rimStrength: cfg.rimFuerza ?? 0.35 }),
@@ -36,6 +36,7 @@ function materiales(cfg) {
     rojo: toon(0xc8352a),
     luz: glow(c.luz, 2.4),
     luzSuave: glow(c.luz, 1.4),
+    tinte: [],
     vidrio: new THREE.MeshPhongMaterial({ color: c.vidrio ?? 0xbfe8ff, transparent: true, opacity: 0.15, shininess: 30, specular: 0x222222, depthWrite: false }),
   };
 }
@@ -67,7 +68,7 @@ function piloto(cabina, M, cfg) {
   mesh(roundedBox(0.04, 0.05, 0.22, 0.015, 1), toon(0x3a1418), mand, [0.13, 0.01, 0]).userData.noOutline = true;
   for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.03, 0.045, 0.035), M.hueso, mand, [0.145, 0.025, -0.08 + i * 0.055 + (i % 2) * 0.01], [0, 0, i % 2 ? 0.2 : -0.15]).userData.noOutline = true;
   // ojos (uno más grande), cejas y cicatriz cosida del lado de la cámara
-  const ojos = cartoonEyes({ glowIris: true, iris: cfg.colores.ojos ?? 0xffe040, size: 0.075 });
+  const ojos = cartoonEyes({ glowIris: true, glowIntensity: 1.4, iris: cfg.colores.ojos ?? 0xffe040, size: 0.075 });
   ojos.rotation.y = Math.PI / 2 + 0.35; ojos.position.set(0.21, 0.05, -0.04); cabeza.add(ojos);
   ojos.children[0] && ojos.children[0].scale.setScalar(1.18);
   for (const [z, r] of [[-0.12, 0.35], [0.06, -0.25]]) mesh(roundedBox(0.05, 0.03, 0.12, 0.012, 1), M.pielOsc, cabeza, [0.22, 0.15, z], [r, 0.3, 0]);
@@ -126,7 +127,7 @@ const LOCOS = {
       piernas.push({ cadera, rodilla, tob });
     }
     return {
-      alto: o.alto + 0.3 - baja,
+      piernas, alto: o.alto + 0.3 - baja,
       update(t, andando) {
         const s = andando ? Math.sin(t * 3.2) : 0;
         piernas.forEach((p, i) => {
@@ -168,7 +169,7 @@ const LOCOS = {
   },
   /** Baúl de gira (flight case) sobre cuatro ruedas giratorias, con un monitor de piso adelante. */
   ruedas(cuerpo, M, cfg) {
-    const mCase = toon(0x26222c, { rim: cfg.colores.rim ?? 0xffffff, rimStrength: 0.6 });
+    const mCase = toon(0x26222c, { rim: cfg.colores.rim ?? 0xffffff, rimStrength: 0.6 }); M.tinte.push(mCase);
     const caja = group(cuerpo, [0, 0.5, 0]);
     mesh(roundedBox(1.7, 0.52, 1.5, 0.06, 2), mCase, caja);
     for (const x of [-0.84, 0.84]) for (const z of [-0.74, 0.74]) mesh(roundedBox(0.12, 0.56, 0.12, 0.03, 1), M.metal, caja, [x, 0, z]); // esquineros
@@ -181,12 +182,15 @@ const LOCOS = {
     tex.repeat.set(1, 0.3); tex.offset.set(0, 0.7);
     mesh(new THREE.PlaneGeometry(0.9, 0.27), toon(0xffffff, { map: tex, rimStrength: 0 }), caja, [-0.3, -0.06, -0.76], [0, Math.PI, 0]).userData.noOutline = true;
     const ruedas = [];
-    for (const x of [-0.6, 0.6]) for (const z of [-0.55, 0.55]) {
-      const h = group(cuerpo, [x, 0.2, z]);
+    // ruedas grandes con llanta de neón, asomadas por fuera del baúl (se ven desde la cámara alta)
+    const mLlanta = glow(0xff3aa8, 1.5);
+    for (const x of [-0.62, 0.62]) for (const z of [-0.9, 0.9]) {
+      const h = group(cuerpo, [x, 0.3, z]);
       mesh(roundedBox(0.16, 0.06, 0.16, 0.02, 1), M.metal, h, [0, 0.03, 0]);
-      const w = group(h, [0, -0.05, 0]);
-      mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 16), M.goma, w, null, [Math.PI / 2, 0, 0]);
-      mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 10), toon(cfg.colores.acento), w, null, [Math.PI / 2, 0, 0]);
+      const w = group(h, [0, -0.06, 0]);
+      mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 20), M.goma, w, null, [Math.PI / 2, 0, 0]);
+      mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.14, 16), mLlanta, w, null, [Math.PI / 2, 0, 0]).userData.noOutline = true;
+      mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 10), M.metal, w, null, [Math.PI / 2, 0, 0]);
       ruedas.push(w);
     }
     // monitor de piso inclinado adelante
@@ -333,7 +337,7 @@ const LOCOS = {
 export function zombot(cfg) {
   const M = materiales(cfg);
   const root = new THREE.Group();
-  const cuerpo = group(root, [cfg.adelante || 0, 0, 0]); // adelante: corre el jefe hacia el tablero (no se corta en el borde)
+  const cuerpo = group(root, [(cfg.adelante || 0) + 0.25, 0, 0]); // adelante: corre el jefe hacia el tablero (no se corta en el borde); +0.25 para todos: margen ≥40 px al borde derecho (zona segura del celular)
   const loco = LOCOS[cfg.locomocion](cuerpo, M, cfg);
   const torso = group(cuerpo, [0, loco.alto, 0]);
   const ch = cfg.chasis(torso, M);
@@ -342,11 +346,20 @@ export function zombot(cfg) {
   const hombroF = group(torso, ch.hombroF), hombroA = group(torso, ch.hombroA);
   const armaF = cfg.armaFrente(hombroF, M) || {};
   const armaA = cfg.brazoAtras(hombroA, M) || {};
-  const Z = { root, cuerpo, torso, cabina, piloto: P, hombroF, hombroA, armaF, armaA, M, ch };
+  const Z = { root, cuerpo, torso, cabina, piloto: P, hombroF, hombroA, armaF, armaA, M, ch, loco };
   // onda en el suelo al invocar
-  const onda = mesh(new THREE.TorusGeometry(1, 0.05, 6, 40), glow(cfg.colores.luz, 2, { transparent: true, opacity: 0.8, additive: true, depthWrite: false }), root, [0, 0.06, 0], [Math.PI / 2, 0, 0]);
+  const onda = mesh(new THREE.TorusGeometry(1, 0.09, 6, 40), glow(cfg.colores.luz, 2, { transparent: true, opacity: 0.8, additive: true, depthWrite: false }), root, [0, 0.06, 0], [Math.PI / 2, 0, 0]);
   onda.userData.noOutline = true; onda.visible = false; Z.onda = onda;
   if (cfg.extras) cfg.extras(Z, M);
+  // orbe de carga en la boca del arma (anticipación del disparo)
+  const padreOrbe = (cfg.orbeEn && cfg.orbeEn(Z)) || armaF.muzzle || ch.muzzle;
+  const orbe = mesh(new THREE.SphereGeometry(1, 16, 12), glow(cfg.colores.luz, 2.5, { transparent: true, opacity: 0.9, additive: true, depthWrite: false }), padreOrbe || root);
+  orbe.userData.noOutline = true; orbe.visible = false; Z.orbe = orbe;
+  // materiales que se tiñen del color de la luz al invocar (los jefes pueden sumar los suyos a M.tinte)
+  const tintes = [...new Set([M.base, M.placa, M.placaLisa, M.placaOsc, M.oscuro, ...M.tinte])];
+  const luzC = new THREE.Color(cfg.colores.luz);
+  for (const m of tintes) m.userData.emi0 = m.emissive.clone();
+  const tenir = (v) => { for (const m of tintes) { const e = m.userData.emi0; m.emissive.setRGB(e.r + luzC.r * v, e.g + luzC.g * v, e.b + luzC.b * v); } };
   outline(root, 0.02); shadows(root);
 
   let accion = 'idle', at = 0, t = 0;
@@ -368,16 +381,19 @@ export function zombot(cfg) {
       if (accion === 'shoot') {
         // anticipación (se echa atrás y se aplasta) → golpe hacia delante → retroceso
         k = at / durs.shoot; ira = 1;
-        const ant = smooth(0, 0.17, k) * (1 - smooth(0.17, 0.27, k));
-        const gol = smooth(0.17, 0.27, k) * (1 - smooth(0.35, 0.75, k));
+        const ant = smooth(0, 0.30, k) * (1 - smooth(0.30, 0.38, k));
+        const gol = smooth(0.30, 0.40, k) * (1 - smooth(0.45, 0.8, k));
         torso.rotation.z = 0.1 * ant - 0.09 * gol;
         torso.scale.set(1 + 0.04 * ant, 1 - 0.08 * ant + 0.05 * gol, 1 + 0.04 * ant);
         hombroF.rotation.z = smooth(0, 0.25, k) * 0.45 * (1 - smooth(0.7, 1, k)) - 0.15 * gol;
         if (cfg.carga) { // carga marcada: el arma se levanta/echa atrás y el cuerpo se balancea antes de disparar
-          const c = smooth(0, 0.22, k) * (1 - smooth(0.3, 0.4, k));
+          const c = smooth(0, 0.32, k) * (1 - smooth(0.38, 0.45, k));
           hombroF.rotation.z += cfg.carga * c; torso.rotation.z += cfg.carga * 0.22 * c - cfg.carga * 0.12 * gol;
         }
-        armaF.disparo && armaF.disparo(k);
+        // el arma dispara con k corrido: el fogonazo sale con el golpe, después de la carga
+        armaF.disparo && armaF.disparo(Math.max(0, (k - 0.12) / 0.88));
+        orbe.visible = k < 0.38;
+        orbe.scale.setScalar(Math.max(0.001, 0.35 * (cfg.orbeEsc ?? 1) * smooth(0, 0.30, k) * (1 + 0.1 * Math.sin(at * 18 * Math.PI * 2))));
       } else if (accion === 'summon') {
         // brazos arriba → golpe al suelo con onda a los pies
         const u = at / durs.summon;
@@ -388,13 +404,16 @@ export function zombot(cfg) {
         torso.rotation.z = 0.12 * arriba - 0.14 * golpe;
         torso.scale.set(1 + 0.06 * golpe, 1 + 0.05 * arriba - 0.1 * golpe, 1 + 0.06 * golpe);
         armaA.invocar && armaA.invocar(arriba);
-        if (u > 0.55) { const w = smooth(0.55, 1, u); onda.visible = true; onda.scale.setScalar(0.4 + w * 2.6); onda.material.opacity = 0.85 * (1 - w); }
+        // dos pulsos de luz en la chapa mientras junta energía
+        tenir(0.35 * Math.abs(Math.sin(u * Math.PI * 4)) * smooth(0.06, 0.12, u) * (1 - smooth(0.5, 0.56, u)));
+        if (u > 0.48) { const w = smooth(0.48, 1, u); onda.visible = true; onda.scale.setScalar(1 + w * 2.4); onda.material.opacity = 0.85 * (1 - w); }
       } else if (accion === 'die') {
         k = Math.min(1, at / 2);
         torso.rotation.z = -k * 0.45; torso.rotation.x = Math.sin(at * 18) * 0.04 * (1 - k);
         hombroF.rotation.z = -k * 0.8; hombroA.rotation.z = -k * 0.6;
       }
-      if (accion !== 'shoot' && armaF.disparo) armaF.disparo(0);
+      if (accion !== 'shoot') { orbe.visible = false; if (armaF.disparo) armaF.disparo(0); }
+      if (accion !== 'summon') tenir(0);
       if (accion !== 'summon' && armaA.invocar) armaA.invocar(0);
       if (accion === 'die') P.morir(k, at); else P.update(t, ira);
       cfg.anim && cfg.anim(Z, accion, k, at, t, dt);
