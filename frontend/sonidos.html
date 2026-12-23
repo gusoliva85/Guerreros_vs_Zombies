@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de sonidos · Guerreros vs Zombis</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1d2a1f; color: #eee; margin: 0; padding: 20px 24px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; color: #bfe3a5; border-bottom: 1px solid #3c5532; padding-bottom: 4px; }
+  h3 { font-size: 13px; margin: 14px 0 6px; color: #9fc28a; text-transform: uppercase; letter-spacing: 0.05em; }
+  p.ayuda { color: #a9b9a0; font-size: 13px; margin: 0 0 12px; }
+  .controles { position: sticky; top: 0; background: #1d2a1fee; padding: 8px 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 13px; }
+  .grilla { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { padding: 7px 11px; border: 0; border-radius: 6px; background: #4a6b3a; color: #fff; cursor: pointer; font-size: 13px; text-align: left; }
+  button:hover { background: #5f8a4a; }
+  button.sold { min-width: 190px; }
+  button.sold small { display: block; color: #cfe7c0; opacity: 0.8; font-size: 11px; }
+  button.armas { background: #3a5a6b; } button.armas:hover { background: #4a7489; }
+  button.mundo { background: #6b4a3a; } button.mundo:hover { background: #89604a; }
+  button.mus { background: #5a3a6b; } button.mus:hover { background: #744a89; }
+  button.parar { background: #8a2f2f; }
+  button.activo { outline: 2px solid #ffe27a; }
+  #estado { color: #ffe27a; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Prueba de sonidos</h1>
+<p class="ayuda">Página de desarrollo (no entra en la compilación). Todo es audio sintetizado: el primer clic habilita el sonido.
+  Las listas se arman solas desde los registros de efectos, armas y música.</p>
+<div class="controles">
+  <label>Volumen efectos <input id="vs" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+  <label>Volumen música <input id="vm" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  <label>Paneo <input id="vpan" type="range" min="-1" max="1" step="0.1" value="0"></label>
+  <label><input id="rafaga" type="checkbox"> Repetir 4 veces (ráfaga)</label>
+  <span id="estado"></span>
+</div>
+
+<h2>Armas por soldado</h2>
+<p class="ayuda">El sonido de ataque de cada soldado, con su tono y volumen del juego.</p>
+<div id="soldados" class="grilla"></div>
+
+<h2>Todos los efectos</h2>
+<div id="efectos"></div>
+
+<h2>Música</h2>
+<div id="musica" class="grilla"></div>
+
+<script type="module" src="/src/sonidos.js"></script>
+</body>
+</html>

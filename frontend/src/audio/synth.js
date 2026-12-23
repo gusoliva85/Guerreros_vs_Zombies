@@ -3,6 +3,7 @@
 //   ctx: AudioContext/OfflineAudioContext · res: recursos pre-generados
 //   out: nodo destino de la voz · rev: entrada del bus de reverb
 //   t: tiempo base absoluto · p: multiplicador de tono
+//   pan0/outSt: paneo de la voz y salida estéreo directa (ver connectOut) · lite: ruta liviana (celular): voice() sin fry/aspiración/distorsión y solo envíos de reverb fuertes
 
 const EPS = 0.0001;
 
@@ -103,15 +104,22 @@ export function env(param, T, a, peak, d, hold = 0) {
   return T + a + hold + d;
 }
 
+// Paneo: el motor pasa pan 0 a cada efecto y panea la voz entera una sola vez (v.out → panner de la voz).
+//  - o.pan === 0 (el efecto pasó su o.pan): entra por v.out y lo panea el panner de la voz.
+//  - o.pan ausente: queda centrado sin panear, directo a v.outSt (igual que antes).
+//  - o.pan ≠ 0 (desvío relativo, p. ej. el "spread" de los granos): panner propio en la posición
+//    absoluta (v.pan0 + desvío) y directo a v.outSt, sin pasar otra vez por el panner de la voz.
 export function connectOut(v, node, o) {
-  let last = node;
-  if (o.pan != null && o.pan !== 0) {
+  let last = node, dest = o.dest || v.out;
+  if (o.pan == null) { if (!o.dest && v.outSt) dest = v.outSt; }
+  else if (o.pan !== 0) {
     const p = v.ctx.createStereoPanner();
-    p.pan.value = Math.max(-1, Math.min(1, o.pan));
+    p.pan.value = Math.max(-1, Math.min(1, o.pan + (o.dest ? 0 : v.pan0 || 0)));
     last.connect(p); last = p;
+    if (!o.dest && v.outSt) dest = v.outSt;
   }
-  last.connect(o.dest || v.out);
-  if (o.rev && v.rev) {
+  last.connect(dest);
+  if (o.rev && v.rev && (!v.lite || o.rev >= 0.3)) {
     const s = v.ctx.createGain(); s.gain.value = o.rev;
     last.connect(s); s.connect(v.rev);
   }
@@ -268,14 +276,15 @@ export function voice(v, o) {
     srcs.push(l);
   }
   let pre = mix;
-  if (o.fry) {
+  const lite = !!v.lite; // en la ruta liviana se saltean fry, aspiración y distorsión (muchos nodos, poco aporte)
+  if (o.fry && !lite) {
     const am = ctx.createGain(); am.gain.value = 1 - o.fry;
     const fo = ctx.createOscillator(); fo.type = 'triangle'; fo.frequency.value = (o.fryRate || 28) * (0.9 + Math.random() * 0.2);
     const fg = ctx.createGain(); fg.gain.value = o.fry;
     fo.connect(fg); fg.connect(am.gain); srcs.push(fo);
     pre.connect(am); pre = am;
   }
-  if (o.dist) { const ws = shaper(v, o.dist); pre.connect(ws); pre = ws; }
+  if (o.dist && !lite) { const ws = shaper(v, o.dist); pre.connect(ws); pre = ws; }
   // Formantes en paralelo
   const sum = ctx.createGain();
   const fGains = [1, 0.55, 0.22], fQ = [6, 9, 12];
@@ -299,7 +308,7 @@ export function voice(v, o) {
   const bg = ctx.createGain(); bg.gain.value = 0.5;
   pre.connect(body); body.connect(bg); bg.connect(sum);
   // Aspiración (h) y respiración
-  if (o.breath || o.hAttack) {
+  if ((o.breath || o.hAttack) && !lite) {
     const nz = noiseSrc(v, 'white', T, end + 0.1);
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(o.hAttack || 0, T);

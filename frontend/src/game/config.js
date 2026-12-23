@@ -3,21 +3,25 @@
 export const ECONOMIA = {
   racionesIniciales: 50,
   valorRacion: 25,
-  caidaCielo: { primera: 5.5, intervaloMin: 9, intervaloMax: 12 },
+  caidaCielo: { primera: 7, intervaloMin: 11, intervaloMax: 14 }, // × ritmoRaciones (0.9) → 1.ª a los 6.3 s, después cada 9.9-12.6 s
   vidaRacionSuelo: 10, // segundos antes de desaparecer
-  // Multiplicador de los tiempos de raciones (cocineros y caída del cielo): 0.8 = salen un 20% antes.
-  ritmoRaciones: 0.8,
+  // Multiplicador de los tiempos de raciones (cocineros y caída del cielo): 0.9 → cocinero cada 21.6 s.
+  // Historia: 0.8 en diciembre (demasiadas raciones: el usuario terminaba niveles con 6000); 1 el 23/12 (el bot perdía
+  // casi todo Normal); 0.9 = punto medio acordado con el usuario.
+  ritmoRaciones: 0.9,
 };
 
 // Dificultad de la campaña (se elige al empezarla y queda fija). Multiplicadores sobre el juego base de este archivo:
 // vida (de zombis y jefes: divide el daño recibido) · velocidad (de zombis) · zombis (presupuesto de cada oleada)
-// primera (segundos extra antes de la 1.ª oleada) · raciones (iniciales) · ritmo (raciones más seguido: cocineros y cielo).
-// Normal es la base un poco más amable; Difícil ≈ el balance original (zombis más duros) pero sin recortar raciones:
-// el reto viene de los zombis, no de dejar al jugador sin recursos (decisión de diseño).
+// primera (segundos extra antes de la 1.ª oleada) · raciones (iniciales) · ritmo (raciones más seguido: cocineros y cielo)
+// mordida (daño de la mordida de los zombis).
+// 23/12 (con el usuario): el Normal anterior (zombis ×0.85, cielo cada 7-10 s, 30 s de espera) era demasiado fácil y el
+// juego base sin descuentos (×1, cielo cada 11-15 s, 20 s) demasiado duro: Normal quedó en el medio.
+// 1.ª oleada: Fácil 35 s · Normal 25 s · Difícil 20 s (el Día 1 de cada mundo, +10 s).
 export const DIFICULTAD = {
-  facil: { nombre: 'Fácil', icono: '🌱', desc: 'Para conocer el frente con calma: zombis más blandos y lentos, más raciones.', vida: 0.64, velocidad: 0.86, zombis: 0.68, primera: 20, raciones: 1.25, ritmo: 1.1 },
-  normal: { nombre: 'Normal', icono: '🎖', desc: 'La experiencia pensada: exigente pero justa.', vida: 0.85, velocidad: 0.95, zombis: 0.85, primera: 5, raciones: 1, ritmo: 1 },
-  dificil: { nombre: 'Difícil', icono: '💀', desc: 'Zombis más duros, rápidos y numerosos. Ganar da medalla dorada.', vida: 1.02, velocidad: 1.05, zombis: 1.02, primera: 0, raciones: 1.25, ritmo: 1.1 },
+  facil: { nombre: 'Fácil', icono: '🌱', desc: 'Para conocer el frente con calma: zombis más blandos y lentos, más raciones.', vida: 0.8, velocidad: 0.9, zombis: 0.8, mordida: 0.8, primera: 10, raciones: 1.25, ritmo: 1.1 },
+  normal: { nombre: 'Normal', icono: '🎖', desc: 'La experiencia pensada: exigente pero justa.', vida: 0.92, velocidad: 0.97, zombis: 0.92, mordida: 1, primera: 0, raciones: 1, ritmo: 1 },
+  dificil: { nombre: 'Difícil', icono: '💀', desc: 'Zombis más duros, rápidos, numerosos y con mordida más fuerte. Ganar da medalla dorada.', vida: 1.1, velocidad: 1.08, zombis: 1.1, mordida: 1.2, primera: -5, raciones: 1, ritmo: 1 },
 };
 export const ORDEN_DIFICULTAD = ['facil', 'normal', 'dificil'];
 
@@ -664,7 +668,7 @@ export const MUNDOS = [
     ],
   },
   {
-    id: 3, nombre: 'Frente Nocturno', subtitulo: 'Noche cerrada — no caen raciones del cielo', espacios: 7,
+    id: 3, nombre: 'Frente Nocturno', subtitulo: 'Noche cerrada — no caen raciones del cielo', espacios: 8, // 8: la noche pide dos cocineros y las tumbas un zapador
     ambiente: 'noche', sinCielo: true, raciones: 150,
     niveles: [
       { pool: ['recluta', 'casco'], oleadas: 9, banderas: 1, dificultad: 1.0, tumbas: 4, recompensa: 'pinche' },
@@ -674,9 +678,9 @@ export const MUNDOS = [
       { pool: ['recluta', 'casco', 'excavador'], oleadas: 11, banderas: 2, dificultad: 1.2, tumbas: 5, recompensa: 'espalda' },
       { pool: ['recluta', 'casco', 'blindado', 'excavador', 'saltador'], oleadas: 12, banderas: 2, dificultad: 1.25, tumbas: 6, recompensa: 'escuadra' },
       { pool: ['recluta', 'casco', 'escudo', 'paracaidista', 'sargento'], oleadas: 12, banderas: 2, dificultad: 1.3, tumbas: 6, recompensa: 'perro' },
-      { pool: ['casco', 'blindado', 'granadero', 'excavador', 'periodico'], oleadas: 13, banderas: 3, dificultad: 1.4, tumbas: 7, recompensa: 'fogata' },
-      { pool: ['casco', 'blindado', 'granadero', 'paracaidista', 'globo', 'diablillo'], oleadas: 14, banderas: 3, dificultad: 1.5, tumbas: 7, recompensa: 'blindaje' },
-      { pool: ['casco', 'blindado', 'granadero', 'escudo', 'excavador', 'paracaidista', 'sargento', 'saltador'], oleadas: 16, banderas: 3, dificultad: 1.4, tumbas: 5, recompensa: 'artilleria' },
+      { pool: ['casco', 'blindado', 'granadero', 'excavador', 'periodico'], oleadas: 13, banderas: 3, dificultad: 1.3, tumbas: 5, recompensa: 'fogata' },
+      { pool: ['casco', 'blindado', 'granadero', 'paracaidista', 'globo', 'diablillo'], oleadas: 14, banderas: 3, dificultad: 1.38, tumbas: 5, recompensa: 'blindaje' },
+      { pool: ['casco', 'blindado', 'granadero', 'escudo', 'excavador', 'paracaidista', 'sargento', 'saltador'], oleadas: 16, banderas: 3, dificultad: 1.3, tumbas: 5, recompensa: 'artilleria' },
     ],
   },
   {
@@ -835,10 +839,10 @@ export function construirNivel(mundoId, idx, dif = 'normal') {
     viento: !!mundo.viento, musica: !!mundo.musica, jefe,
     marea: mundo.marea ? { min: d.mareaMin || 5, max: 7.5, periodo: 60 } : null,
     energia, tumbas, ambiente: mundo.ambiente || 'dia', sinCielo: !!mundo.sinCielo, racionesIniciales: Math.round(((mundo.raciones ?? ECONOMIA.racionesIniciales) * D.raciones) / 5) * 5,
-    dificultad: D === DIFICULTAD[dif] ? dif : 'normal', kVida: D.vida, kVel: D.velocidad, kRitmo: D.ritmo,
+    dificultad: D === DIFICULTAD[dif] ? dif : 'normal', kVida: D.vida, kVel: D.velocidad, kRitmo: D.ritmo, kMordida: D.mordida || 1,
     id: `${mundoId}-${idx + 1}`, mundo: mundoId, idx, nombre: `${mundo.nombre} — Día ${idx + 1}`,
     espacios: mundo.espacios, recompensa: d.recompensa,
-    primeraOleada: (idx === 0 ? 26 : RAMPA.primeraOleada) + D.primera, intervalo: idx === 0 ? 26 : Math.max(RAMPA.intervaloMin, 25 - idx),
+    primeraOleada: RAMPA.primeraOleada + (idx === 0 ? 10 : 0) + D.primera, intervalo: idx === 0 ? 26 : Math.max(RAMPA.intervaloMin, 25 - idx),
     oleadas, pool: d.pool,
   };
 }

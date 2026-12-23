@@ -1,5 +1,6 @@
 // Bot de balance: juega cualquier (mundo, nivel) con los soldados que el jugador tendría desbloqueados.
 // Simula sin dibujar (pasos fijos de 1/40 s) con Math.random con semilla, para comparar antes/después.
+// AJUSTE='window.__gvz.cfg.MUNDOS[2].raciones=175' prueba un cambio sin editar config.js.
 // Uso: node bot_balance.mjs --niveles 1-1,1-3,2-10 --modos bueno,vago --semillas 1,2 [--dif facil|normal|dificil] [--out res.json]
 // Modos: "bueno" (estrategia razonable: cocinas + tiradores fuertes + muros + explosivos),
 //        "vago" (sólo cocineros y hasta 3 tiradores baratos: no debería ganar).
@@ -225,6 +226,8 @@ async function nuevaPagina() {
   await page.goto('http://localhost:' + (process.env.PUERTO || 5310) + '/', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
   await page.waitForTimeout(3000);
+  // AJUSTE: código JS que se evalúa en la página antes de jugar (p. ej. probar cambios de MUNDOS sin tocar config.js)
+  if (process.env.AJUSTE) await page.evaluate(process.env.AJUSTE);
   if (process.env.SINJEFE) await page.evaluate(() => { window.__sinJefe = true; });
   if (process.env.DIAG) await page.evaluate(() => { window.__diagOn = true; });
   if (process.env.TRAZA) await page.evaluate((t) => { window.__trazaT = t; }, Number(process.env.TRAZA));

@@ -15,6 +15,9 @@ import { buildBoomerang, buildGlob, buildSyringe } from './projectiles.js';
 
 // Desplazamiento visual del jefe Zombot hacia la izquierda (su lógica sigue en j.x; los impactos, en los segmentos).
 const JEFE_DX = -0.45;
+// Respaldo si el audio no cargó (o en los audios de prueba de tools/): los sonidos genéricos de zombi.
+// game.js no importa nada de audio: así el audio queda fuera de la carga crítica (import dinámico en main.js).
+const SON_ZOMBI_DEF = { voz: 'gemido', muerte: 'zombi_muere', mordisco: 'mordisco' };
 
 const V = () => new THREE.Vector3();
 const _v = V(), _v2 = V();
@@ -39,7 +42,7 @@ export class Game {
     this.raciones = nivel.racionesIniciales ?? ECONOMIA.racionesIniciales;
     // dificultad: raciones más seguido (cocineros y cielo), zombis más/menos duros y rápidos
     this.ritmoRaciones = ECONOMIA.ritmoRaciones / (nivel.kRitmo || 1);
-    this.kVida = nivel.kVida || 1; this.kVel = nivel.kVel || 1;
+    this.kVida = nivel.kVida || 1; this.kVel = nivel.kVel || 1; this.kMordida = nivel.kMordida || 1;
     this.grid = Array.from({ length: GRID.rows }, () => Array(GRID.cols).fill(null));
     this.soldiers = []; this.zombies = []; this.projectiles = []; this.pickups = []; this.tanks = [];
     this.timers = [];
@@ -75,7 +78,21 @@ export class Game {
 
   // ---------------- Utilidades ----------------
   later(t, fn) { this.timers.push({ t, fn }); }
-  sfx(name, x = 4, o = {}) { this.audio.sfx(name, { pan: THREE.MathUtils.clamp((x - 4) / 7, -0.8, 0.8), ...o }); }
+  sfx(name, x = 4, o = {}) {
+    // terminada la partida solo suenan los jingles de cierre (o.fin): nada de tiros ni mordiscos de fondo
+    if ((this.state === 'lost' || this.state === 'won') && !o.fin) return;
+    this.audio.sfx(name, { pan: THREE.MathUtils.clamp((x - 4) / 7, -0.8, 0.8), ...o });
+  }
+  /** Sonido de ataque del soldado según SONIDO_SOLDADO (sfx_armas.js); sin entrada usa `defecto` con `o`.
+   *  Si hay entrada en la tabla, las opciones `o` del llamador se ignoran A PROPÓSITO: estaban calibradas
+   *  para el sonido genérico viejo y el efecto propio ya trae su volumen y tono. */
+  sfxSoldado(s, defecto = 'pistola', o = {}, x = s.x) {
+    const e = this.audio.sonidoSoldado?.(s.id);
+    if (!e) { this.sfx(defecto, x, o); return; }
+    this.sfx(e.sfx, x, { volume: e.volume ?? 0.8, pitch: (e.pitch ?? 1) * R(0.92, 1.08) });
+  }
+  /** Sonido de zombi (voz, muerte, mordisco) según su tipo; con respaldo genérico si el audio no lo ofrece. */
+  _sonZombi(id, tipo) { return this.audio.sonidoZombi?.(id, tipo) ?? { nombre: SON_ZOMBI_DEF[tipo], pitch: 1 }; }
 
   _buildCursor() {
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -188,7 +205,8 @@ export class Game {
     const model = buildModelOpt('tumba');
     model.root.position.set(c, 0, r); model.root.rotation.y = R(-0.3, 0.3);
     this.world.add(model.root);
-    const t = { c, r, x: c, hp: 600, model, mats: collectMaterials(model.root), flash: 0 };
+    const t = { c, r, x: c, hp: 600 * (this.kVida || 1), model, // se ablanda con la dificultad, como los zombis
+      mats: collectMaterials(model.root), flash: 0 };
     this.tumbas.push(t);
     return t;
   }
@@ -202,7 +220,7 @@ export class Game {
     this.tumbas.splice(this.tumbas.indexOf(t), 1);
     this.vfx.dust(_v.set(t.x, 0.2, t.r), 16, 1.3);
     this.vfx.impact(_v.set(t.x, 0.4, t.r), 0x8a7a6a, true);
-    this.sfx('casco_cae', t.x);
+    this.sfx('ev_tumba_rompe', t.x);
     this.world.remove(t.model.root); disposeMats(t.model.root);
   }
 
@@ -236,8 +254,8 @@ export class Game {
     const f = 0.5 + 0.5 * Math.cos((this.time / m.periodo) * Math.PI * 2);
     const antes = this.mareaX;
     this.mareaX = m.min + (m.max - m.min) * f;
-    if (dt && Math.round(antes * 2) !== Math.round(this.mareaX * 2) && this.mareaX < antes && !this._avisoMarea) { this._avisoMarea = true; this.hud.banner && this.hud.banner('¡SUBE LA MAREA!', 'aviso', 2); }
-    if (this.mareaX > antes) this._avisoMarea = false;
+    if (dt && Math.round(antes * 2) !== Math.round(this.mareaX * 2) && this.mareaX < antes && !this._avisoMarea) { this._avisoMarea = true; this.hud.banner && this.hud.banner('¡SUBE LA MAREA!', 'aviso', 2); this.sfx('ev_marea_sube', 8, { volume: 0.8 }); }
+    if (this.mareaX > antes && this._avisoMarea) { this._avisoMarea = false; if (dt) this.sfx('ev_marea_baja', 8, { volume: 0.8 }); }
     const x0 = this.mareaX - 0.5, x1 = 10.8, w = x1 - x0;
     const y = 0.05 + Math.sin(this.time * 1.4) * 0.015;
     this.aguaMesh.scale.x = w; this.aguaMesh.position.set((x0 + x1) / 2, y, 2);
@@ -264,7 +282,7 @@ export class Game {
       this.jefe.segs.push(z);
     }
     this.hud.banner(`¡CUIDADO! ¡${this.jefe.nombre.toUpperCase()}!`, 'masiva', 3);
-    this.sfx('oleada'); this.audio.music('oleada'); this.vfx.shake = Math.max(this.vfx.shake, 0.3);
+    this.sfx('oleada'); this._musica(); this.vfx.shake = Math.max(this.vfx.shake, 0.3);
     const bar = document.createElement('div'); bar.id = 'jefe-barra';
     // estilo en ui/hud.css; va dentro del HUD (escalado), debajo de las pantallas de pausa/fin
     bar.innerHTML = `<div class="jb-nombre cartoon">${this.jefe.nombre}</div><div class="jb-fondo"><div class="jb-vida"></div></div>`;
@@ -279,7 +297,7 @@ export class Game {
   _updateJefe(dt) {
     const j = this.jefe;
     j.model.update(dt, this.time);
-    if (j.x > 9.25) { j.x = Math.max(9.25, j.x - dt * 0.6); j.model.root.position.x = j.x + JEFE_DX; if (j.x <= 9.25) j.model.play('idle'); }
+    if (j.x > 9.25) { j.pasoT = (j.pasoT ?? 0) - dt; if (j.pasoT <= 0) { j.pasoT = 0.48; this.sfx('jefe_paso', j.x, { pitch: 1.1 - j.mundo * 0.03 }); } j.x = Math.max(9.25, j.x - dt * 0.6); j.model.root.position.x = j.x + JEFE_DX; if (j.x <= 9.25) j.model.play('idle'); }
     if (j.flash > 0) { j.flash = Math.max(0, j.flash - dt * 6); setFlash(j.mats, j.flash * 0.18); }
     if (this.jefeBarra) this.jefeBarra.querySelector('.jb-vida').style.width = `${Math.max(0, (j.hp / j.max) * 100)}%`;
     if (j.muerto) {
@@ -308,11 +326,11 @@ export class Game {
       destinos.forEach((d, i) => this.later(0.6 + i * 0.3, () => {
         if (!this.jefe || this.jefe.muerto) return;
         const id = pool[Math.floor(Math.random() * pool.length)] || 'recluta';
-        const z = this._spawnZombie(id, d.r, 9.2);
+        const z = this._spawnZombie(id, d.r, 9.2); this.sfx('jefe_lanza', 9.4, { pitch: 0.9 + Math.random() * 0.2 });
         if (!z.volando) z.arco = { x0: 9.6 + JEFE_DX, x1: d.x1, t: 0, dur: 0.9, h: 1.2 };
         this.vfx.dust(_v.set(d.x1, 0, d.r), 8, 0.8);
       }));
-      this.sfx('gemido', 9.5, { pitch: 0.5, volume: 1 });
+      this.sfx('jefe_carga', 9.5);
       return;
     }
     if (tipo === 'misil') {
@@ -322,7 +340,7 @@ export class Game {
       const c = s.c, r = s.r;
       j.model.play('shoot');
       for (let k = 0; k < 4; k++) this.later(k * 0.3, () => this.vfx.ring(_v.set(c, 0.05, r), 0.6, 0xff3020));
-      this.sfx('cohete', 9.5, { pitch: 0.6 });
+      this.sfx('cohete', 9.5, { pitch: 0.6 }); this.sfx('jefe_alarma', c, { volume: 0.8 });
       this.later(1.3, () => {
         this.vfx.explosion(_v.set(c, 0.3, r), 1.1); this.vfx.shake = Math.max(this.vfx.shake, 0.15); this.sfx('explosion', c);
         for (const o of [...this.soldiers]) if (Math.abs(o.c - c) <= 1 && o.r === r) { if (o.blindaje) this._danarBlindaje(o, 400); else o.hp -= 400; o.flash = 1; if (o.hp <= 0) this._removeSoldier(o); }
@@ -334,13 +352,14 @@ export class Game {
     const enFila = () => this.soldiers.filter((s) => s.r === r);
     j.model.play('shoot');
     for (let k = 0; k < 4; k++) this.later(k * 0.25, () => this.vfx.ring(_v.set(8.5, 0.05, r), 0.8, 0xffd040));
+    this.sfx('jefe_carga', 9.5, { pitch: 1.35, volume: 0.7 });
     this.later(1.1, () => {
       if (!this.jefe || this.jefe.muerto) return;
       const desde = new THREE.Vector3(9.4, 1.6, 2), hasta = new THREE.Vector3(-1, 0.5, r);
       if (mundo === 7) { this._haz(desde, hasta, 0xbfeaff, 0.12); for (const s of enFila()) this._congelarSoldado(s, 10); }
       else if (mundo === 8) {
         const ops = this.soldiers.filter((s) => s.id !== 'pollo' && !s.def.agua);
-        for (let i = 0; i < 1 && ops.length; i++) { const s = ops.splice(Math.floor(Math.random() * ops.length), 1)[0]; const { c: cc, r: rr } = s; this._rayo(desde, new THREE.Vector3(s.x, 0.6, s.r)); this._removeSoldier(s, true); this._placeSoldier('pollo', cc, rr); }
+        for (let i = 0; i < 1 && ops.length; i++) { const s = ops.splice(Math.floor(Math.random() * ops.length), 1)[0]; const { c: cc, r: rr } = s; this._rayo(desde, new THREE.Vector3(s.x, 0.6, s.r)); this._removeSoldier(s, true); this._placeSoldier('pollo', cc, rr); this.later(0.3, () => this.sfx('ev_gallina', cc)); }
       } else if (mundo === 9) { for (const s of this.soldiers) if (Math.abs(s.r - r) <= 1) { s.aturdidoT = 3; setTint(s.mats, 0xffe070, 0.35); } for (let k = 0; k < 5; k++) this.vfx.ring(_v.set(9 - k * 2, 0.6, r), 1.5, 0xff4060); }
       else if (mundo === 3 && this.tumbas.length) { for (const t of this.tumbas.slice(0, 2)) { const n = this._spawnZombie('recluta', t.r, t.x - 0.1); n.surgir = 0.9; n.model.root.position.y = -0.9; this.vfx.dust(_v.set(t.x, 0, t.r), 12, 1.1); } }
       else {
@@ -348,27 +367,42 @@ export class Game {
         this._haz(desde, hasta, col, 0.14);
         for (const s of enFila()) { if (s.blindaje) this._danarBlindaje(s, 200); else s.hp -= 200; s.flash = 1; this.vfx.fire(_v.set(s.x, 0.5, s.r)); if (s.hp <= 0) this._removeSoldier(s); }
       }
-      this.vfx.shake = Math.max(this.vfx.shake, 0.12); this.sfx('explosion', 6, { pitch: 0.7 });
+      // sonido del ataque temático: hielo, hechizo, acorde o tumbas; si no, el rayo (con tono propio de cada mundo)
+      const son = { 7: 'ev_rafaga', 8: 'ev_hechizo', 9: 'ev_acorde' }[mundo] || (mundo === 3 && this.tumbas.length ? 'ev_tumba' : 'jefe_rayo');
+      this.vfx.shake = Math.max(this.vfx.shake, 0.12); this.sfx(son, 6, { pitch: son === 'jefe_rayo' ? [1, 0.85, 1, 1.15, 1.3, 0.9][mundo - 1] || 1 : 1 });
     });
   }
   _jefeDerrotado() {
     const j = this.jefe; j.muerto = true; j.finT = 0; j.model.play('die');
     for (const z of j.segs) { z.jefeFin = true; this.world.remove(z.model.root, z.shadow); }
     this.hud.banner(`¡${j.nombre.toUpperCase()} DESTRUIDO!`, 'aviso', 3);
-    this.vfx.shake = Math.max(this.vfx.shake, 0.5); this.sfx('explosion', 9.5, { pitch: 0.5, volume: 1 });
+    this.vfx.shake = Math.max(this.vfx.shake, 0.5); this.sfx('jefe_derrota', 9.5);
     for (let i = 0; i < 3; i++) this.later(0.3 + i * 0.3, () => this._spawnPickup('pop', new THREE.Vector3(8.6, 1.2, 1 + i), null, 'adrenalina'));
     if (this.jefeBarra) { this.jefeBarra.remove(); this.jefeBarra = null; }
+    // vuelve la música del mundo (si el jefe muere en plena masiva, sigue la de oleada)
+    if (this.state === 'playing') this._musica(this._enMasiva ? 'oleada' : 'batalla', { quantize: true, resume: true });
   }
 
-  // ---------------- Música (Mundo 9) ----------------
+  // ---------------- Música ----------------
+  // Pista según el mundo y el momento: 'batalla_N' / 'oleada_N', 'jefe' mientras vive el Zombot;
+  // en el Mundo 9 manda el género de turno (rock, balada, metal), que es el que cambia a los zombis.
+  pistaMusica(tipo = 'batalla') {
+    if (this.musicaOn) return this.musica || 'rock';
+    if (this.jefe && !this.jefe.muerto) return 'jefe';
+    return `${tipo}_${this.nivel.mundo || 1}`;
+  }
+  // opts: { quantize, resume } → el cambio cae en un compás y la pista retoma donde había quedado (ver engine.music)
+  _musica(tipo, opts) { this.audio.music(this.pistaMusica(tipo), opts); }
   _cambiarMusica(nombre) {
     const pistas = ['rock', 'balada', 'metal'];
     this.musicaIdx = nombre ? pistas.indexOf(nombre) : (this.musicaIdx + 1) % 3;
-    this.musica = pistas[this.musicaIdx]; this.musicaT = 22;
+    // 25,6 s = 16 compases a 150 BPM (8 a 75): coincide con el fin de frase de los tres géneros
+    this.musica = pistas[this.musicaIdx]; this.musicaT = 25.6;
     const info = { rock: ['♪ ¡ROCK! ♪ — los zombis aceleran', 0xff4060], balada: ['♪ BALADA ♪ — los zombis bailan lento', 0x60a0ff], metal: ['♪ ¡METAL! ♪ — los zombis muerden más fuerte', 0xb040ff] }[this.musica];
-    this.hud.banner(info[0], 'aviso', 2.2);
+    this.hud.banner(info[0], 'aviso abajo', 2.2); // abajo: cada ~25 s, no debe tapar la fila de arriba
     this.stage.rim.color.set(info[1]);
     this.sfx('primera_oleada', 4, { pitch: this.musica === 'balada' ? 0.7 : this.musica === 'metal' ? 0.8 : 1.2, volume: 0.6 });
+    this._musica(undefined, { quantize: true, resume: true });
   }
 
   // ---------------- Viento helado (Mundo 7) ----------------
@@ -377,7 +411,7 @@ export class Game {
     const filas = fila !== undefined ? [fila] : [Math.floor(Math.random() * 5)];
     if (fila === undefined && this.nivel.idx >= 5 && Math.random() < 0.5) filas.push((filas[0] + 1 + Math.floor(Math.random() * 4)) % 5);
     if (!this._avisoViento) { this._avisoViento = true; this.hud.banner('¡VIENTO HELADO!', 'aviso', 2); }
-    this.sfx('minitanque', 8, { pitch: 0.35, volume: 0.5 });
+    this.sfx('ev_rafaga', 8);
     for (const r of filas) {
       for (let k = 0; k < 14; k++) this.later(k * 0.07, () => { const x = 10 - k * 0.8; for (let j = 0; j < 3; j++) this.vfx.trail(_v.set(x + R(-0.3, 0.3), R(0.2, 1.2), r + R(-0.4, 0.4)), 0xf4fbff, R(0.12, 0.22)); });
       this.later(1.1, () => {
@@ -396,12 +430,12 @@ export class Game {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.25, 0.85), new THREE.MeshPhongMaterial({ color: 0xbfeaff, emissive: 0x2a5a80, specular: 0xffffff, shininess: 100, transparent: true, opacity: 0.55, depthWrite: false }));
     m.position.set(s.x, 0.62 + s.model.root.position.y, s.r); m.rotation.y = R(-0.2, 0.2); m.renderOrder = 4; this.world.add(m); s.hielo = m;
     setTint(s.mats, 0x9fdcff, 0.6); s.model.play('idle');
-    this.vfx.ice(_v.set(s.x, 0.5, s.r), 0.6); this.sfx('congelar', s.x);
+    this.vfx.ice(_v.set(s.x, 0.5, s.r), 0.6); this.sfx('ev_hielo_bloque', s.x);
   }
   _descongelar(s) {
     s.congeladoT = 0; setTint(s.mats, 0xffffff, 0);
     if (s.hielo) { this.world.remove(s.hielo); s.hielo.geometry.dispose(); s.hielo.material.dispose(); s.hielo = null; }
-    this.vfx.ice(_v.set(s.x, 0.5, s.r), 0.5); this.vfx.dust(_v.set(s.x, 0.3, s.r), 8, 0.8); this.sfx('casco_cae', s.x, { pitch: 1.6 });
+    this.vfx.ice(_v.set(s.x, 0.5, s.r), 0.5); this.vfx.dust(_v.set(s.x, 0.3, s.r), 8, 0.8); this.sfx('ev_deshielo', s.x);
   }
   _esAgua(x) { return !!this.marea && x > this.mareaX - 0.5; }
   /** Mueve un soldado a otra columna de su fila (empujado / arrastrado). */
@@ -478,7 +512,7 @@ export class Game {
     if (!sp) return;
     if (propagar) {
       const e = this.energia.find((e) => e.c === s.c && e.r === s.r);
-      if (e) for (const o of this.energia) if (o !== e && o.color === e.color) { const t = this.grid[o.r][o.c]; if (t && SUPERS[t.def.tipo] && !(t.superT > 0)) this.later(0.25, () => { this._haz(new THREE.Vector3(s.x, 0.3, s.r), new THREE.Vector3(t.x, 0.3, t.r), e.mesh.material.color.getHex(), 0.04); this._activarSuper(t, false); }); }
+      if (e) for (const o of this.energia) if (o !== e && o.color === e.color) { const t = this.grid[o.r][o.c]; if (t && SUPERS[t.def.tipo] && !(t.superT > 0)) this.later(0.25, () => { this._haz(new THREE.Vector3(s.x, 0.3, s.r), new THREE.Vector3(t.x, 0.3, t.r), e.mesh.material.color.getHex(), 0.04); this._activarSuper(t, false); this.sfx('ev_energia', t.x); }); }
     }
     s.superT = sp.dur; s.superSp = sp;
     sp.inicio(this, s);
@@ -553,7 +587,7 @@ export class Game {
       if (s.balsa) s.balsa.model.update(dt, this.time);
       s.inactivo = agua ? (!s.balsa && !s.def.agua) : s.def.agua === 'solo';
       const antes = s.sumergido; s.sumergido = s.inactivo && agua;
-      if (s.sumergido !== antes) { this.vfx.ring(_v.set(s.x, 0.06, s.r), 0.7, 0xffffff); this.vfx.ice && this.vfx.dust(_v.set(s.x, 0.1, s.r), 6, 0.8); }
+      if (s.sumergido !== antes) { if (this.state === 'playing') this.sfx('chapuzon', s.x, { volume: 0.7, pitch: s.sumergido ? 0.85 : 1.1 }); this.vfx.ring(_v.set(s.x, 0.06, s.r), 0.7, 0xffffff); this.vfx.ice && this.vfx.dust(_v.set(s.x, 0.1, s.r), 6, 0.8); }
       const bob = agua ? Math.sin(this.time * 2.2 + s.c * 1.7 + s.r) * 0.035 : 0;
       const y = s.sumergido ? -0.5 : (s.balsa ? 0.1 : 0) + bob;
       s.model.root.position.y += (y - s.model.root.position.y) * Math.min(1, dt * 5);
@@ -605,17 +639,17 @@ export class Game {
       this.vfx.muzzle(start, 1, s.id === 'ametrallador' ? 0.85 : 1);
       s.model.root.updateMatrixWorld(true);
       if (Math.random() < 0.8) this.vfx.casing(start.clone().add(_v2.set(-0.2, 0, 0)));
-      this.sfx(s.id === 'ametrallador' ? 'ametralladora' : 'pistola', s.x, { volume: s.id === 'ametrallador' ? 0.6 : 0.8, pitch: R(0.95, 1.05) });
+      this.sfxSoldado(s, 'pistola', { volume: 0.8, pitch: R(0.95, 1.05) });
     } else if (d.tipo === 'cohete_hielo') {
       const m = buildIceRocket(); m.position.copy(start); this.world.add(m);
       this.projectiles.push({ kind: 'hielo', mesh: m, r: s.r, x: start.x, y: start.y, z: start.z, vy: 0, speed: 6, dmg: d.danio, def: d, life: 0 });
       this.vfx.muzzle(start, 1, 1.2);
       this.vfx.frostPuff(start);
-      this.sfx('hielo', s.x, { volume: 0.8 });
+      this.sfxSoldado(s, 'hielo', { volume: 0.8 });
     } else if (d.tipo === 'bumeran') {
       const m = buildBoomerang(); m.position.copy(start); this.world.add(m);
       this.projectiles.push({ kind: 'bumeran', mesh: m, r: s.r, x: start.x, y: start.y, z: start.z, home: start.x, dir: 1, speed: 4.5, dmg: d.danio, max: d.objetivos, hits: new Set(), owner: s, life: 0 });
-      this.sfx('pala', s.x, { pitch: 1.6, volume: 0.5 });
+      this.sfxSoldado(s, 'pala', { pitch: 1.6, volume: 0.5 });
     } else if (d.tipo === 'obus') {
       const tgt = opt.target || this._firstZombieAhead(s.r, s.x);
       if (!tgt) return;
@@ -628,8 +662,8 @@ export class Game {
       if (d.salpicadura) m.scale.setScalar(1.6);
       this.vfx.muzzle(start, 0.3, 1.4);
       this.vfx.dust(_v2.set(s.x + 0.2, 0, s.r), 5, 0.8);
-      this.sfx('mortero_salida', s.x);
-      this.later(0.25, () => this.sfx('mortero_silbido', s.x, { volume: 0.4 }));
+      this.sfxSoldado(s, 'mortero_salida');
+      if (this.audio.sonidoSoldado?.(s.id)?.silbido !== false) this.later(0.25, () => this.sfx('mortero_silbido', s.x, { volume: 0.4 }));
     }
   }
 
@@ -777,7 +811,7 @@ export class Game {
     z.flash = 1;
     z.model.play('hurt');
     if (z.comp && z.comp.esquivar && z.comp.esquivar(this, z, src)) return;
-    if (z.burbuja > 0) { z.burbuja -= dmg; this.vfx.sparkle(_v.set(z.x, 0.8, z.r), 0x7ff0ff, 3); if (z.burbuja <= 0) { z.burbuja = 0; z.burbujaMesh && z.model.root.remove(z.burbujaMesh); this.sfx('hielo', z.x, { pitch: 2 }); } return; }
+    if (z.burbuja > 0) { z.burbuja -= dmg; this.vfx.sparkle(_v.set(z.x, 0.8, z.r), 0x7ff0ff, 3); if (z.burbuja <= 0) { z.burbuja = 0; z.burbujaMesh && z.model.root.remove(z.burbujaMesh); this.sfx('z_burbuja_pop', z.x); } return; }
     const saltaEscudo = z.def.armaduraTipo === 'escudo' && (src === 'obus' || src === 'explosion');
     if (z.armor > 0 && !saltaEscudo) {
       if (z.def.armaduraTipo === 'hielo' && (src === 'fuego' || src === 'golpe')) { dmg *= 3; this.vfx.ice(_v.set(z.x, 0.6, z.r), 0.3); }
@@ -862,7 +896,7 @@ export class Game {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb08dff).multiplyScalar(3), toneMapped: false }));
     m.position.copy(desde); this.world.add(m);
     this.projectiles.push({ kind: 'plasma', mesh: m, target: z, dmg: s.def.plasma.danio, aturde: s.def.plasma.aturde, life: 0 });
-    this.sfx('hielo', s.x, { pitch: 0.5, volume: 0.9 });
+    this.sfxSoldado(s, 'hielo', { pitch: 0.5, volume: 0.9 });
   }
   _crearCharco(x, r, dur) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: 0x1a1410, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -901,7 +935,7 @@ export class Game {
     } else {
       this._detach(z, 'head', new THREE.Vector3(R(0.6, 1.4), R(2.5, 3.5), R(0, 0.7)));
       z.dieDur = (z.model.play('die') || 1.2) + 0.9; z.dieT = 0;
-      this.sfx('zombi_muere', z.x, { volume: 0.7, pitch: R(0.9, 1.1) });
+      const sm = this._sonZombi(z.id, 'muerte'); this.sfx(sm.nombre, z.x, { volume: 0.7, pitch: R(0.9, 1.1) * sm.pitch });
     }
     this.lastDeath = { x: z.x, r: z.r };
     this._soltarAdrenalina(z);
@@ -979,14 +1013,14 @@ export class Game {
     if (target && comp && comp.alEncontrar && comp.alEncontrar(this, z, target)) target = null;
     if (target) {
       if (z.eating !== target) { z.eating = target; z.model.play('eat'); z.biteT = 0.2; }
-      const mord = z.def.mordisco * slow * (this.musica === 'metal' ? 1.6 : 1) * dt * (comp && comp.mordisco ? comp.mordisco(z) : 1);
+      const mord = z.def.mordisco * this.kMordida * slow * (this.musica === 'metal' ? 1.6 : 1) * dt * (comp && comp.mordisco ? comp.mordisco(z) : 1);
       if (target.blindaje) this._danarBlindaje(target, mord); else target.hp -= mord;
       z.biteT -= dt * slow;
       if (z.biteT <= 0) {
         z.biteT = 0.5;
         target.flash = 0.8; target.model.play('hurt');
         target.beh.alMorder && target.beh.alMorder(this, target, z);
-        this.sfx('mordisco', z.x, { volume: 0.6, pitch: R(0.9, 1.1) });
+        const sb = this._sonZombi(z.id, 'mordisco'); this.sfx(sb.nombre, z.x, { volume: 0.6, pitch: R(0.9, 1.1) * sb.pitch });
         this.vfx.eatBits(_v.set(target.x + 0.25, 0.55, target.r));
       }
       if (target.hp <= 0) { target.beh.alMorir && target.beh.alMorir(this, target, z); this._removeSoldier(target); z.eating = null; z.model.play('walk'); }
@@ -1006,7 +1040,7 @@ export class Game {
     }
     z.shadow.position.set(z.x, 0.025, z.cambiando ? z.model.root.position.z : z.r);
     z.groanT -= dt;
-    if (z.groanT <= 0) { z.groanT = R(7, 16); this.sfx('gemido', z.x, { volume: 0.35, pitch: R(0.8, 1.2) }); }
+    if (z.groanT <= 0) { z.groanT = R(7, 16); const sv = this._sonZombi(z.id, 'voz'); this.sfx(sv.nombre, z.x, { volume: 0.35, pitch: R(0.85, 1.15) * sv.pitch }); }
     // defensa final
     if (z.x < LIMITE_TANQUE && (!z.volando || z.bajo)) {
       const tk = this.tanks[z.r];
@@ -1131,28 +1165,33 @@ export class Game {
       const luego = (t, fn) => { w.pendientes++; this.later(t, () => { w.pendientes--; fn(); }); };
       const lanzar = () => {
         w.announcing = false;
+        const nMasiva = this._masivaN || 0; // si arranca otra masiva antes de la vuelta, no se baja a batalla
         if (tormenta) {
-          this.hud.banner('¡TORMENTA DE ARENA!', 'aviso', 2); this.sfx('minitanque', 8, { pitch: 0.5, volume: 0.6 });
+          this.hud.banner('¡TORMENTA DE ARENA!', 'aviso abajo', 2); this.sfx('ev_tormenta', 8);
           for (let i = 0; i < 40; i++) this.later(i * 0.05, () => this.vfx.dust(_v.set(R(3, 10), R(0, 1.5), R(-0.5, 4.5)), 2, 1.6));
           lista.forEach((id, i) => luego(0.6 + i * 0.3, () => { const z = this._spawnZombie(id); if (!z.volando && !z.def.grande && z.def.velocidad > 0) z.arco = { x0: z.x, x1: R(4.5, 7), t: 0, dur: 1.1, h: 0.5, giro: true }; }));
         } else lista.forEach((id, i) => luego(i * (masiva ? 0.55 : 1.4), () => this._spawnZombie(id, undefined, ENTRADA_X + R(0, masiva ? 1.2 : 0.4))));
         if (masiva) this.tumbas.forEach((t, i) => luego(1 + i * 0.4, () => {
           if (!this.tumbas.includes(t)) return;
           const n = this._spawnZombie(Math.random() < 0.6 ? 'recluta' : 'casco', t.r, t.x - 0.1);
-          n.surgir = 0.9; n.model.root.position.y = -0.9; this.vfx.dust(_v.set(t.x, 0, t.r), 12, 1.1); this.sfx('gemido', t.x, { pitch: 0.8 });
+          n.surgir = 0.9; n.model.root.position.y = -0.9; this.vfx.dust(_v.set(t.x, 0, t.r), 12, 1.1); this.sfx('ev_tumba', t.x, { pitch: 0.9 + Math.random() * 0.2 });
         }));
         w.idx++;
         if (this.nivel.jefe && !this.jefe && w.idx === Math.ceil(w.total / 2)) this.later(3, () => this._spawnJefe());
         this.hud.setProgress(w.idx / w.total);
         if (w.idx >= w.total) w.spawnedAll = true;
         w.timer = this.nivel.intervalo + (masiva ? 8 : 0);
-        if (masiva) this.later(lista.length * 0.55 + 6, () => this.audio.music('batalla'));
+        if (masiva) this.later(lista.length * 0.55 + 6, () => {
+          if (this.state !== 'playing' || (this._masivaN || 0) !== nMasiva) return;
+          this._enMasiva = false; this._musica('batalla', { quantize: true, resume: true });
+        });
       };
       if (w.idx === 0) { this.hud.banner('¡Ahí vienen los zombis!', 'aviso', 2.2); this.sfx('primera_oleada'); lanzar(); }
       else if (masiva) {
         w.announcing = true;
         this.hud.banner(ultima ? '¡ÚLTIMA OLEADA!' : '¡OLEADA MASIVA!', 'masiva', 3);
-        this.sfx('oleada'); this.audio.music('oleada');
+        this._masivaN = (this._masivaN || 0) + 1; this._enMasiva = true;
+        this.sfx('oleada'); this._musica('oleada');
         this.later(3.2, lanzar);
       } else lanzar();
     }
@@ -1162,14 +1201,14 @@ export class Game {
   _win() {
     this.state = 'won';
     this.selected = null; this._setGhost(null);
-    this.audio.music(null); this.sfx('victoria');
+    this.audio.music(null); this.sfx('victoria', 4, { fin: true });
     this.hud.showEnd(true);
   }
   _lose(z) {
     this.state = 'lost';
     this.selected = null; this._setGhost(null);
     this.audio.music(null);
-    this.later(0.4, () => this.sfx('derrota'));
+    this.later(0.4, () => this.sfx('derrota', 4, { fin: true }));
     this.camRig.focus(new THREE.Vector3(-1.6, 0.6, z.r), 1.6);
     this.later(1.2, () => this.hud.showEnd(false));
   }

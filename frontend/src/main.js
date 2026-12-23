@@ -22,7 +22,12 @@ import { setEscenario } from './models/environment/lib.js';
 import { setEscalaTexturas } from './core/toon.js';
 import { setDetalle } from './core/three-lod.js';
 
-const NULL_AUDIO = { unlock() {}, sfx() {}, music() {}, setVolumes() {} };
+const NULL_AUDIO = {
+  unlock() {}, sfx() {}, music() {}, setVolumes() {},
+  // mismas consultas que audio.js, para que game.js no tenga que importar nada de audio
+  sonidoSoldado() { return null; },
+  sonidoZombi(id, t) { return { nombre: { voz: 'gemido', muerte: 'zombi_muere', mordisco: 'mordisco' }[t], pitch: 1 }; },
+};
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 const app = document.getElementById('app');
@@ -252,7 +257,7 @@ async function startGame(cinematic) {
   const total = nivel.oleadas.length;
   hud.setFlags(nivel.oleadas.map((o, i) => (!Array.isArray(o) && o.masiva ? (i + 1) / total : null)).filter((x) => x !== null), nivel.nombre);
   hud.setProgress(0);
-  audio.music('batalla');
+  audio.music(game.pistaMusica('batalla')); // cada mundo tiene su color musical
   if (cinematic) {
     // Presentación: la cámara muestra a los zombis que vienen y vuelve a la trinchera.
     const tipos = [...new Set(nivel.oleadas.flatMap((o) => (Array.isArray(o) ? o : o.zombis)))];

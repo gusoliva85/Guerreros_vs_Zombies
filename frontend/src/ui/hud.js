@@ -105,7 +105,7 @@ export class HUD {
     const ayuda = () => {
       const tactil = document.documentElement.classList.contains('movil');
       const n = elegidos.length;
-      info.innerHTML = n === 0 ? `<span class="ayuda">${tactil ? 'Tocá' : 'Elegí'} un soldado para sumarlo a tu mazo.</span>`
+      info.innerHTML = n === 0 ? `<span class="ayuda">${tactil ? 'Tocá un soldado para sumarlo a tu mazo.' : 'Pasá el mouse por un soldado para ver quién es; clic para sumarlo a tu mazo.'}</span>`
         : n < max ? `<span class="ayuda">Llevás ${n} de ${max}. Podés salir así, pero con más lugares llenos es más fácil.</span>`
         : `<span class="ayuda">¡Mazo completo! ${tactil ? 'Tocá' : 'Clic en'} un elegido para sacarlo.</span>`;
     };
@@ -115,10 +115,25 @@ export class HUD {
       const t = info.firstChild;
       for (let k = 0.95; k >= 0.7 && info.scrollHeight > info.clientHeight + 1; k -= 0.05) t.style.fontSize = `${k}em`;
     };
-    // descripción en la barra de abajo (no un globito que tape el botón): al pasar el mouse o al tocar
+    // PC: ficha grande flotante al lado del soldado (position fixed, no ocupa lugar en el panel: nada se mueve bajo el mouse).
+    // Táctil: la descripción va en la barra de abajo al tocar (describir).
+    const ficha = document.createElement('div'); ficha.className = 'sel-ficha'; s.appendChild(ficha);
+    const verFicha = (el) => {
+      const d = SOLDADOS[el.dataset.id];
+      ficha.innerHTML = `<div class="sf-cab"><div class="sf-retrato" style="background-image:url(${this.thumbs[el.dataset.id]})"></div>`
+        + `<div><h3>${d.nombre}</h3><div class="rol">${d.rol}</div><div class="sf-coste">${d.coste} raciones</div></div></div><p>${d.desc}</p>`;
+      // el HUD está escalado con CSS zoom: pasar de píxeles de pantalla a píxeles del HUD
+      const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+      const r = el.getBoundingClientRect(), W = window.innerWidth / k, H = window.innerHeight / k;
+      const fw = ficha.offsetWidth || 380, fh = ficha.offsetHeight || 200;
+      let left = r.right / k + 14; if (left + fw > W - 8) left = r.left / k - fw - 14; // a la derecha; si no entra, a la izquierda
+      const top = Math.min(H - fh - 8, Math.max(8, r.top / k - 10));
+      ficha.style.left = Math.max(8, left) + 'px'; ficha.style.top = top + 'px'; ficha.classList.add('on');
+    };
+    const ocultarFicha = () => ficha.classList.remove('on');
     const conInfo = (el) => {
-      el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') describir(el.dataset.id); });
-      el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') ayuda(); });
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') verFicha(el); });
+      el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') ocultarFicha(); });
     };
     // la grilla usa el ancho disponible (más columnas = menos filas que deslizar)
     const columnas = () => {
@@ -133,13 +148,14 @@ export class HUD {
     const alCambiar = () => { if (!s.isConnected) return window.removeEventListener('resize', alCambiar); columnas(); hayMas(); };
     window.addEventListener('resize', alCambiar);
     const render = () => {
+      ocultarFicha();
       slots.innerHTML = elegidos.map((id) => this._cardHtml(id)).join('') + '<div class="sel-slot"></div>'.repeat(Math.max(0, espacios - elegidos.length));
       grid.innerHTML = disponibles.map((id) => this._cardHtml(id, elegidos.includes(id) ? 'usada' : '')).join('');
       slots.querySelectorAll('.tarjeta').forEach((el) => { conInfo(el); el.addEventListener('click', () => { elegidos.splice(elegidos.indexOf(el.dataset.id), 1); this.onSfx && this.onSfx('tarjeta'); render(); ayuda(); }); });
       grid.querySelectorAll('.tarjeta').forEach((el) => { conInfo(el); el.addEventListener('click', () => {
         const id = el.dataset.id;
         if (elegidos.length < espacios && !elegidos.includes(id)) { elegidos.push(id); this.onSfx && this.onSfx('tarjeta'); render(); }
-        describir(id); // en táctil, tocar también muestra quién es
+        if (document.documentElement.classList.contains('movil')) describir(id); // en táctil, tocar muestra quién es (abajo)
       }); });
       // se puede salir con menos soldados que lugares (al menos uno)
       ir.disabled = elegidos.length === 0;

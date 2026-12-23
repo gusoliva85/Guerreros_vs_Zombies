@@ -1,22 +1,55 @@
 // Definiciones de efectos. Cada función recibe el voice context v (ver synth.js)
 // y devuelve el instante absoluto en el que el sonido termina.
-import { tone, burst, ping, metal, voice, brass, midiHz, rand, pick } from './synth.js';
+import { tone, burst, ping, metal, voice, brass, connectOut, midiHz, rand, pick } from './synth.js';
+// gunshot y snareHit viven en sfx_base.js (sin ciclos); se re-exportan por compatibilidad.
+import { gunshot, snareHit } from './sfx_base.js';
+export { gunshot, snareHit };
+import { SFX_ARMAS } from './sfx_armas.js';
+export { SONIDO_SOLDADO } from './sfx_armas.js';
+import { SFX_MUNDO, granos, campanitas } from './sfx_mundo.js';
 
 let mgCounter = 0;
 
-// Disparo genérico: chasquido + cuerpo + grave + cola reverberada
-function gunshot(v, o) {
-  const { size = 1, bright = 1, tail = 1, pan = 0 } = o;
-  // transitorio
-  burst(v, { kind: 'white', a: 0.0005, d: 0.006, peak: 0.6, filters: [{ type: 'highpass', f: 2500 * bright }], pan });
-  // crack
-  burst(v, { kind: 'white', a: 0.001, d: 0.045 * size, peak: 0.85, filters: [{ type: 'bandpass', f: 2600 * bright, f2: 1400 * bright, glide: 0.05, Q: 1.2 }, { shaper: 3 }], pan, rev: 0.25 });
-  // cuerpo (pegada)
-  burst(v, { kind: 'pink', a: 0.001, d: 0.11 * size, peak: 0.9, filters: [{ type: 'lowpass', f: 2200 * bright, f2: 500, glide: 0.09, Q: 0.8 }, { shaper: 4 }], pan });
-  tone(v, { f: 170 * bright, f2: 48, glide: 0.09, a: 0.001, d: 0.13 * size, peak: 0.95, pan });
-  // cola
-  const e = burst(v, { kind: 'brown', t0: 0.01, a: 0.01, d: 0.35 * tail, peak: 0.28, filters: [{ type: 'lowpass', f: 900, f2: 250, glide: 0.35 }], pan, rev: 0.6 }).end;
-  return e + 0.3 * tail;
+// Línea de metal de viento: los mismos osciladores (2 sierras + sub) tocan una serie de notas que no se pisan,
+// con envolvente de volumen y de filtro por nota (como brass()). Sirve para arreglos con muchas notas cortas.
+// o: { notas: [{ t0, m, d, r? }], peak, bright, a, vib: [rate, cents, delay] (solo en la última nota), pan, rev }
+function lineaBronce(v, o) {
+  const { ctx } = v, EPS = 0.0001, a = o.a ?? 0.025, br = o.bright ?? 5, pk = o.peak ?? 1;
+  const notas = o.notas;
+  const T0 = v.t + notas[0].t0, ult = notas[notas.length - 1], Tfin = v.t + ult.t0 + ult.d;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.5;
+  const oscs = [-5, 5].map((det) => { const s = ctx.createOscillator(); s.type = 'sawtooth'; s.detune.value = det; s.connect(lp); return s; });
+  const sub = ctx.createOscillator(); sub.type = 'triangle';
+  const subg = ctx.createGain(); subg.gain.value = 0.35; sub.connect(subg); subg.connect(lp);
+  const g = ctx.createGain(); g.gain.value = 0; lp.connect(g);
+  const todos = [...oscs, sub];
+  for (const n of notas) {
+    const T = v.t + n.t0, end = T + n.d, f = midiHz(n.m) * v.p, r = n.r ?? 0.06;
+    const cut = (m) => Math.max(20, Math.min(20000, f * m));
+    // "scoop": entra unos 60 cents abajo y sube
+    for (const s of todos) { s.frequency.setValueAtTime(f * 0.966, T); s.frequency.linearRampToValueAtTime(f, T + 0.05); }
+    lp.frequency.setValueAtTime(cut(1.2), T);
+    lp.frequency.linearRampToValueAtTime(cut(br), T + a + 0.02);
+    lp.frequency.linearRampToValueAtTime(cut(br * 0.65), T + Math.min(n.d, a + 0.25));
+    lp.frequency.linearRampToValueAtTime(cut(br * 0.4), end);
+    g.gain.setValueAtTime(EPS, T);
+    g.gain.linearRampToValueAtTime(pk, T + a);
+    g.gain.linearRampToValueAtTime(pk * 0.8, T + a + 0.08);
+    g.gain.setValueAtTime(pk * 0.8, Math.max(T + a + 0.08, end - r));
+    g.gain.exponentialRampToValueAtTime(EPS, end);
+    g.gain.setValueAtTime(0, end + 0.001);
+  }
+  if (o.vib) {
+    const [rate, cents, delay = 0.12] = o.vib, Tv = v.t + ult.t0;
+    const l = ctx.createOscillator(), lg = ctx.createGain();
+    l.frequency.value = rate;
+    lg.gain.setValueAtTime(0, T0); lg.gain.setValueAtTime(0, Tv + delay); lg.gain.linearRampToValueAtTime(cents, Tv + delay + 0.2);
+    l.connect(lg); for (const s of todos) lg.connect(s.detune);
+    todos.push(l);
+  }
+  connectOut(v, g, o);
+  for (const s of todos) { s.start(T0); s.stop(Tfin + 0.05); }
+  return Tfin;
 }
 
 export const SFX = {
@@ -118,7 +151,7 @@ export const SFX = {
     return v.t + 0.2;
   } },
 
-  impacto_metal: { max: 6, gap: 0.02, fn(v, o) {
+  impacto_metal: { max: 3, gap: 0.02, fn(v, o) {
     const f = rand(470, 640);
     const e = metal(v, { f, d: 0.45, peak: 0.42, bend: 0.94, pan: o.pan, rev: 0.25 });
     burst(v, { kind: 'pink', d: 0.03, peak: 0.6, filters: [{ type: 'lowpass', f: 2500 }], pan: o.pan });
@@ -129,12 +162,13 @@ export const SFX = {
   congelar: { gain: 2.2, max: 4, fn(v, o) {
     const pan = o.pan;
     burst(v, { kind: 'white', a: 0.001, d: 0.05, peak: 0.55, filters: [{ type: 'bandpass', f: 1800, Q: 1.5 }, { shaper: 3 }], pan });
-    // escarcha granular
+    // escarcha granular: 38 granitos con una sola fuente de ruido (granos de sfx_mundo.js, ~7 nodos en vez de ~150)
+    const lista = [];
     for (let i = 0; i < 38; i++) {
-      const x = i / 38, t0 = x * 0.55 + rand(0, 0.02);
-      const lv = Math.sin(Math.PI * Math.min(1, x * 1.3 + 0.05));
-      burst(v, { t0, kind: 'white', a: 0.0005, d: rand(0.003, 0.012), peak: rand(0.15, 0.45) * lv, filters: [{ type: 'highpass', f: rand(2500, 7000) }], pan: (pan || 0) + rand(-0.4, 0.4) });
+      const x = i / 38, lv = Math.sin(Math.PI * Math.min(1, x * 1.3 + 0.05));
+      lista.push({ t: x * 0.55 + rand(0, 0.02), f: rand(2500, 7000), pk: rand(0.15, 0.45) * lv, d: rand(0.003, 0.012) });
     }
+    granos(v, { lista, tipo: 'highpass', Q: 0.7, pan, spread: 0.4 });
     // brillo vítreo
     ping(v, { t0: 0.05, f: 3135, d: 0.6, peak: 0.08, partials: [[1, 1, 1], [1.5, 0.5, 0.7], [2.71, 0.3, 0.5]], pan, rev: 0.6 });
     ping(v, { t0: 0.2, f: 4186, d: 0.5, peak: 0.06, partials: [[1, 1, 1], [2.71, 0.3, 0.5]], pan, rev: 0.6 });
@@ -268,9 +302,12 @@ export const SFX = {
     const f = rand(700, 820);
     const bounces = [0, 0.3, 0.5, 0.64, 0.74, 0.81, 0.86, 0.9, 0.93];
     let e = 0;
+    // los dos primeros botes con el metal completo; los rebotes chicos, con 3 parciales y sin reverb
+    // (casi no se distinguen y así el efecto baja de ~250 a ~110 nodos)
     bounces.forEach((t0, i) => {
       const lv = Math.pow(0.68, i);
-      e = metal(v, { t0, f: f * (1 + (i % 2) * 0.03), d: 0.5 * lv + 0.08, peak: 0.42 * lv, bend: 0.97, pan: (pan || 0) + (i % 2 ? 0.1 : -0.1), rev: 0.3 });
+      e = metal(v, { t0, f: f * (1 + (i % 2) * 0.03), d: 0.5 * lv + 0.08, peak: 0.3 * lv, bend: 0.97, pan, // 0.3: sin los paneos ±0,1 de antes suena ~3 dB más fuerte
+        rev: i < 2 ? 0.3 : 0, ratios: i < 2 ? undefined : [1, 1.47, 2.09] });
     });
     return Math.max(e, v.t + 1.3);
   } },
@@ -298,7 +335,7 @@ export const SFX = {
     g.gain.setValueAtTime(0.0001, T + t1); g.gain.linearRampToValueAtTime(0.7, T + t1 + 0.05);
     g.gain.setValueAtTime(0.7, end - 0.35); g.gain.exponentialRampToValueAtTime(0.0001, end);
     eng.connect(am); am.connect(lp); lp.connect(g);
-    const pn = ctx.createStereoPanner(); pn.pan.value = pan || 0; g.connect(pn); pn.connect(v.out);
+    const pn = ctx.createStereoPanner(); pn.pan.value = (pan || 0) + (v.pan0 || 0); g.connect(pn); pn.connect(v.outSt || v.out); // posición absoluta (ver connectOut)
     eng.start(T + t1); eng.stop(end + 0.05); puls.start(T + t1); puls.stop(end + 0.05);
     // traqueteo de orugas: clics metálicos rítmicos
     for (let t = t1 + 0.1, i = 0; t < 1.4; t += 0.055 + Math.random() * 0.012, i++) {
@@ -312,8 +349,8 @@ export const SFX = {
   } },
 
   oleada: { max: 1, duck: [0.35, 2.4], fn(v, o) {
-    // Corneta desafinada: G4 C5 E5 G5 ... E5 G5 (la última se quiebra)
-    const n = [[67, 0, 0.14], [72, 0.16, 0.14], [76, 0.32, 0.14], [79, 0.48, 0.34], [76, 0.86, 0.12], [79, 1.0, 0.85]];
+    // Corneta desafinada: G4 C5 E5 G5 ... A5 G5 (la última se quiebra); la A5 evita que suene al toque "Charge!"
+    const n = [[67, 0, 0.14], [72, 0.16, 0.14], [76, 0.32, 0.14], [79, 0.48, 0.34], [81, 0.86, 0.12], [79, 1.0, 0.85]];
     n.forEach(([m, t0, d], i) => {
       const sour = i === 2 ? 38 : i === 4 ? -30 : 0;
       const last = i === n.length - 1;
@@ -327,43 +364,52 @@ export const SFX = {
     return v.t + 2.1;
   } },
 
-  primera_oleada: { gain: 0.75, max: 1, duck: [0.5, 1.6], fn(v, o) {
+  primera_oleada: { gain: 0.68, max: 1, duck: [0.5, 1.6], fn(v, o) {
     const dur = 1.05;
-    let t = 0;
-    while (t < dur) {
-      const lv = 0.15 + 0.6 * (t / dur);
-      snareHit(v, t, lv * rand(0.85, 1), 0.5);
-      t += 0.035;
+    // redoble: una sola fuente de ruido para todos los golpes (granos) + el cuerpo tonal en un tren (campanitas)
+    const golpes = [];
+    for (let t = 0; t < dur; t += 0.035) {
+      const vel = (0.15 + 0.6 * (t / dur)) * rand(0.85, 1);
+      golpes.push({ t, vel });
     }
+    granos(v, { lista: golpes.map(({ t, vel }) => ({ t, f: 1100, pk: 0.55 * vel, d: 0.09 + 0.07 * vel, a: 0.001 })), tipo: 'highpass', spread: 0, carriles: 1, rev: 0.15 });
+    campanitas(v, { lista: golpes.map(({ t, vel }) => ({ t, f: 200, f2: 160, glide: 0.04, pk: 0.45 * vel * 0.5, d: 0.06 })), type: 'triangle' });
     snareHit(v, dur + 0.02, 1, 1);
     tone(v, { t0: dur + 0.02, f: 95, f2: 45, a: 0.002, d: 0.45, peak: 0.9 });
     burst(v, { t0: dur + 0.02, kind: 'white', d: 1.0, peak: 0.35, filters: [{ type: 'highpass', f: 4500 }], rev: 0.4 });
     return v.t + dur + 1.1;
   } },
 
-  victoria: { gain: 0.85, max: 1, duck: [0.15, 3.3], fn(v, o) {
+  victoria: { gain: 0.72, max: 1, duck: [0.15, 3.3], fn(v, o) {
     // ta-ta-ta TAAA · ta-ta-ta TAAA · acorde final
+    // Cada voz del arreglo es UNA línea de metal (lineaBronce) que cambia de nota, en vez de un brass() por nota:
+    // mismo carácter con ~120 nodos en lugar de ~330.
     const B = 70; // Bb4
     const seq = [
       [[B - 5], 0, 0.11], [[B - 5], 0.13, 0.11], [[B - 5], 0.26, 0.11], [[B, B - 5], 0.4, 0.45],
       [[B - 3, B - 7], 0.9, 0.11], [[B - 3, B - 7], 1.03, 0.11], [[B + 2, B - 3], 1.16, 0.11], [[B + 4, B], 1.3, 0.4],
       [[B + 7, B + 4, B, B - 5], 1.8, 1.15],
     ];
-    seq.forEach(([ms, t0, d], idx) => ms.forEach((m, j) => {
-      const last = idx === seq.length - 1;
-      brass(v, { t0, f: midiHz(m), dur: d, peak: 0.24 - j * 0.03, bright: 6, vib: last ? [5.5, 18, 0.3] : null, r: last ? 0.4 : 0.04, pan: (j - 1) * 0.3, rev: 0.35 });
-    }));
+    const ult = seq.length - 1;
+    for (const j of [0, 1]) {
+      const notas = seq.filter(([ms]) => ms.length > j).map(([ms, t0, d], i, arr) => ({ t0, m: ms[j], d, r: t0 === seq[ult][1] ? 0.4 : 0.04 }));
+      lineaBronce(v, { notas, peak: 0.24 - j * 0.03, bright: 6, vib: [5.5, 18, 0.3], pan: (j - 1) * 0.3, rev: 0.35 });
+    }
+    seq[ult][0].slice(2).forEach((m, k) => { const j = k + 2;
+      brass(v, { t0: seq[ult][1], f: midiHz(m), dur: seq[ult][2], peak: 0.24 - j * 0.03, bright: 6, vib: [5.5, 18, 0.3], r: 0.4, pan: (j - 1) * 0.3, rev: 0.35 }); });
     // tuba
-    [[46, 0.4, 0.4], [41, 1.3, 0.4], [34, 1.8, 1.1]].forEach(([m, t0, d]) => brass(v, { t0, f: midiHz(m), dur: d, peak: 0.3, bright: 4, r: 0.2 }));
+    lineaBronce(v, { notas: [[46, 0.4, 0.4], [41, 1.3, 0.4], [34, 1.8, 1.1]].map(([m, t0, d]) => ({ t0, m, d, r: 0.2 })), peak: 0.3, bright: 4 });
     // percusión
     [0, 0.13, 0.26].forEach((t0) => snareHit(v, t0, 0.5, 0.6));
     snareHit(v, 0.4, 0.8, 1); snareHit(v, 1.3, 0.8, 1);
-    for (let t = 1.45; t < 1.78; t += 0.03) snareHit(v, t, 0.25 + (t - 1.45), 0.5);
+    const redoble = []; for (let t = 1.45; t < 1.78; t += 0.03) redoble.push({ t, vel: 0.25 + (t - 1.45) });
+    granos(v, { lista: redoble.map(({ t, vel }) => ({ t, f: 1100, pk: 0.55 * vel, d: 0.09 + 0.07 * vel, a: 0.001 })), tipo: 'highpass', spread: 0, carriles: 1, rev: 0.15 });
+    campanitas(v, { lista: redoble.map(({ t, vel }) => ({ t, f: 200, f2: 160, glide: 0.04, pk: 0.45 * vel * 0.5, d: 0.06 })), type: 'triangle' });
     tone(v, { t0: 0.4, f: 90, f2: 45, d: 0.35, peak: 0.7 });
     tone(v, { t0: 1.8, f: 90, f2: 40, d: 0.6, peak: 0.9 });
     burst(v, { t0: 1.8, kind: 'white', d: 1.6, peak: 0.35, filters: [{ type: 'highpass', f: 4000 }], rev: 0.5 });
     // glockenspiel chispeante
-    [82, 86, 89, 94].forEach((m, i) => ping(v, { t0: 1.85 + i * 0.07, f: midiHz(m), d: 0.9, peak: 0.1, rev: 0.6 }));
+    [82, 86, 89, 94].forEach((m, i) => ping(v, { t0: 1.85 + i * 0.07, f: midiHz(m), d: 0.9, peak: 0.1, rev: 0.6, partials: [[1, 1, 1], [2.76, 0.4, 0.5]] }));
     return v.t + 3.3;
   } },
 
@@ -399,8 +445,5 @@ export const SFX = {
   } },
 };
 
-// Golpe de caja (compartido con la música)
-export function snareHit(v, t0, vel = 1, tone_ = 1) {
-  burst(v, { t0, kind: 'white', a: 0.001, d: 0.09 + 0.07 * vel, peak: 0.55 * vel, filters: [{ type: 'highpass', f: 1100 }, { type: 'peaking', f: 3200, Q: 1, gain: 5 }], rev: 0.15, dest: v.snareDest });
-  if (tone_ > 0) tone(v, { t0, f: 200, f2: 160, glide: 0.04, a: 0.001, d: 0.06, peak: 0.45 * vel * tone_, type: 'triangle', dest: v.snareDest });
-}
+// Efectos de armas por soldado (sfx_armas.js) y de zombis/jefes/mundos (sfx_mundo.js)
+Object.assign(SFX, SFX_ARMAS, SFX_MUNDO);

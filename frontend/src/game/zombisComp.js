@@ -21,7 +21,7 @@ export const ZCOMP = {
         return false;
       }
       z.saltoT = 0; z.saltoDesde = z.x; z.saltoHasta = s.x - 0.55;
-      z.model.play('jump'); g.sfx('pala', z.x, { pitch: 0.7 });
+      z.model.play('jump'); g.sfx('z_pertiga', z.x);
       return true;
     },
     mover(g, z, dt) {
@@ -41,7 +41,7 @@ export const ZCOMP = {
     mordisco(z) { return z.furia ? 2 : 1; },
     alPerderArmadura(g, z) {
       z.furia = true; z.model.play('rage');
-      g.sfx('gemido', z.x, { pitch: 1.5, volume: 0.8 });
+      g.sfx('z_rabieta', z.x, { volume: 0.8 });
       g.vfx.sparkle(_v.set(z.x, 1.2, z.r), 0xff4020, 8);
       z.rageT = 0.8; // pataleta antes de correr
     },
@@ -56,7 +56,7 @@ export const ZCOMP = {
       z.invT -= dt;
       if (z.invT > 0) return;
       z.invT = 12; z.invocando = 1.2;
-      z.model.play('summon'); g.sfx('oleada', z.x, { volume: 0.35, pitch: 1.3 });
+      z.model.play('summon'); g.sfx('z_silbato', z.x, { pitch: 0.95 + Math.random() * 0.1 });
       const puntos = [[0, -1], [0, 1], [-0.8, 0], [0.8, 0]];
       for (const [dx, dr] of puntos) {
         const r = z.r + dr; if (r < 0 || r > 4) continue;
@@ -73,7 +73,7 @@ export const ZCOMP = {
     alPerderArmadura(g, z) {
       // el "armor" del globo es el propio globo: al reventar, cae y sigue a pie
       z.volando = false; z.cayendo = 0;
-      g.sfx('explosion', z.x, { volume: 0.25, pitch: 2 });
+      g.sfx('z_globo', z.x, { pitch: 0.9 + Math.random() * 0.2 });
     },
     mover(g, z, dt) {
       if (z.cayendo === undefined) return false;
@@ -86,7 +86,7 @@ export const ZCOMP = {
 
   // Avanza bajo tierra hasta la primera columna, emerge y camina HACIA LA DERECHA comiendo por la espalda.
   excavador: {
-    alAparecer(g, z) { z.volando = true; z.bajoTierra = true; z.model.play('dig'); z.model.root.position.y = -0.75; },
+    alAparecer(g, z) { z.volando = true; z.bajoTierra = true; z.model.play('dig'); z.model.root.position.y = -0.75; g.sfx('z_excava', z.x, { volume: 0.7 }); },
     velocidad(z) { return z.bajoTierra ? 2.2 : 1; },
     mover(g, z, dt) {
       if (z.emergeT !== undefined) {
@@ -100,7 +100,7 @@ export const ZCOMP = {
       if (z.x <= 0.15) {
         z.bajoTierra = false; z.volando = false; z.dir = 1; z.emergeT = 0.8;
         z.model.root.rotation.y = -0.5; z.model.play('emerge');
-        g.vfx.dust(_v.set(z.x, 0, z.r), 16, 1.3); g.sfx('pala', z.x, { pitch: 0.6 });
+        g.vfx.dust(_v.set(z.x, 0, z.r), 16, 1.3); g.sfx('z_emerge', z.x);
       }
       return true;
     },
@@ -117,7 +117,7 @@ export const ZCOMP = {
       z.caida += dt / 3;
       z.model.root.position.y = 6 * (1 - Math.min(1, z.caida));
       z.shadow.scale.setScalar(0.8 * (0.4 + Math.min(1, z.caida) * 0.6));
-      if (z.caida >= 1) { z.caida = undefined; z.volando = false; z.model.root.position.y = 0; z.model.play('walk'); g.vfx.dust(_v.set(z.x, 0, z.r), 12, 1.1); z.model.detach && g._detach(z, 'parachute', new THREE.Vector3(-0.3, 1.2, 0)); }
+      if (z.caida >= 1) { z.caida = undefined; z.volando = false; z.model.root.position.y = 0; z.model.play('walk'); g.vfx.dust(_v.set(z.x, 0, z.r), 12, 1.1); g.sfx('z_aterriza', z.x); z.model.detach && g._detach(z, 'parachute', new THREE.Vector3(-0.3, 1.2, 0)); }
       return true;
     },
   },
@@ -132,7 +132,7 @@ export const ZCOMP = {
     actualizar(g, z) {
       if (!z.lanzo && z.hp < z.def.vida * 0.5 && z.x > 3.5) {
         z.lanzo = true; z.lanzandoT = 1.2; z.model.play('throw');
-        g.later(0.6, () => { if (z.dying) return; const n = g._spawnZombie('diablillo', z.r, z.x - 0.3); n.arco = { x0: z.x - 0.3, x1: Math.max(1.5, z.x - 4.5), t: 0, dur: 1.2, h: 2.5, giro: true }; g.sfx('pala', z.x, { pitch: 0.6 }); });
+        g.later(0.6, () => { if (z.dying) return; const n = g._spawnZombie('diablillo', z.r, z.x - 0.3); n.arco = { x0: z.x - 0.3, x1: Math.max(1.5, z.x - 4.5), t: 0, dur: 1.2, h: 2.5, giro: true }; g.sfx('z_lanza', z.x); });
       }
     },
     mover(g, z, dt) {
@@ -144,7 +144,7 @@ export const ZCOMP = {
         if (s && s.alive) {
           if (s.blindaje) { g._danarBlindaje(s, 99999); } else { s.beh.alMorir && s.beh.alMorir(g, s, z); g._removeSoldier(s); }
           g.vfx.dust(_v.set(s.x, 0, s.r), 20, 1.6); g.vfx.ring(_v.set(s.x, 0, s.r), 1.3, 0xffffff); g.vfx.shake = Math.max(g.vfx.shake, 0.3);
-          g.sfx('explosion', s.x, { pitch: 0.5 });
+          g.sfx('z_pisoton', s.x);
         }
         z.model.play('walk');
       }
@@ -160,7 +160,7 @@ export const ZCOMP = {
       if (s) { s.rapelado = true; z.objetivo = s; z.r = s.r; z.x = s.x + 0.05; }
       else { z.r = Math.floor(Math.random() * 5); z.x = 1 + Math.floor(Math.random() * 7); }
       z.fase = 'baja'; z.faseT = 0; z.model.play('descend'); z.model.root.position.set(z.x, 6, z.r);
-      g.sfx('minitanque', z.x, { pitch: 2.2, volume: 0.35 });
+      g.sfx('z_helicoptero', z.x, { volume: 0.8 });
     },
     mover(g, z, dt) {
       z.faseT += dt;
@@ -209,7 +209,7 @@ export const ZCOMP = {
     alAparecer(g, z) { z.genT = 2; },
     actualizar(g, z, dt) {
       z.genT -= dt; if (z.genT > 0 || z.x > 9) return;
-      z.genT = 6; z.model.play('summon');
+      z.genT = 6; z.model.play('summon'); g.sfx('z_escudo_gen', z.x, { volume: 0.7 });
       for (const o of g.zombies) {
         if (o.dying || o === z || o.burbuja > 0 || Math.abs(o.r - z.r) > 1 || Math.abs(o.x - z.x) > 1.5) continue;
         o.burbuja = 200;
@@ -222,13 +222,13 @@ export const ZCOMP = {
 
   // Dron: vuela, se posa sobre el primer soldado de su fila y lo electrocuta.
   dron: {
-    alAparecer(g, z) { z.volando = true; z.altura = 1.5; z.model.play('fly'); },
+    alAparecer(g, z) { z.volando = true; z.altura = 1.5; z.model.play('fly'); g.sfx('z_dron', z.x, { volume: 0.7 }); },
     mover(g, z, dt) {
       z.model.root.position.y = z.altura + Math.sin(g.time * 5 + z.r) * 0.06;
       const s = g.soldiers.find((s) => s.r === z.r && Math.abs(s.x - z.x) < 0.15);
       if (s) {
         z.zapT = (z.zapT || 0) - dt;
-        if (z.zapT <= 0) { z.zapT = 0.5; g._rayo(new THREE.Vector3(z.x, z.altura, z.r), new THREE.Vector3(s.x, 0.5, s.r)); s.hp -= 25; s.flash = 0.8; if (s.hp <= 0) g._removeSoldier(s); }
+        if (z.zapT <= 0) { z.zapT = 0.5; if ((z.zapN = (z.zapN || 0) + 1) % 2 === 1) g.sfx('z_zap', z.x, { volume: 0.6, pitch: 0.9 + Math.random() * 0.2 }); /* suena 1 de cada 2 descargas */ g._rayo(new THREE.Vector3(z.x, z.altura, z.r), new THREE.Vector3(s.x, 0.5, s.r)); s.hp -= 25; s.flash = 0.8; if (s.hp <= 0) g._removeSoldier(s); }
         return true;
       }
       z.x -= z.def.velocidad * dt;
@@ -239,7 +239,7 @@ export const ZCOMP = {
 
   // Jetpack: vuela bajo y rápido por encima de todo (el mini-tanque y los antiaéreos lo frenan).
   jetpack: {
-    alAparecer(g, z) { z.volando = true; z.altura = 0.7; z.bajo = true; z.model.play('fly'); },
+    alAparecer(g, z) { z.volando = true; z.altura = 0.7; z.bajo = true; z.model.play('fly'); g.sfx('z_jetpack', z.x, { volume: 0.7 }); },
     actualizar(g, z) { if (z.volando) { z.model.root.position.y = z.altura + Math.sin(g.time * 7 + z.r) * 0.05; if (Math.random() < 0.4) g.vfx.fire(_v.set(z.x + 0.2, z.altura + 0.3, z.r)); } },
   },
 
@@ -249,7 +249,7 @@ export const ZCOMP = {
       if (z.empujoA === s) return false;
       z.empujoA = s;
       if (s.c > 0 && !g.grid[s.r][s.c - 1] && !g._tumbaEn(s.c - 1, s.r) && s.def.tipo !== 'muro') {
-        g._moverSoldier(s, s.c - 1); g.sfx('impacto_metal', z.x, { pitch: 0.6 });
+        g._moverSoldier(s, s.c - 1); g.sfx('z_hidraulico', z.x);
         z.model.play('shoot'); return true;
       }
       return false;
@@ -266,7 +266,7 @@ export const ZCOMP = {
       if (quiere !== !!z.buceando) {
         z.buceando = quiere; z.volando = quiere; z.bajoTierra = quiere;
         z.model.play(quiere ? 'dig' : 'emerge'); // nada sumergido (asoma el snorkel) / sale de un salto
-        g.vfx.ring(_v.set(z.x, 0.07, z.r), 0.7, 0xffffff); g.sfx('hielo', z.x, { pitch: 0.5, volume: 0.4 });
+        g.vfx.ring(_v.set(z.x, 0.07, z.r), 0.7, 0xffffff); g.sfx('chapuzon', z.x, { volume: 0.6 });
       }
       if (z.buceando) { z.model.root.position.y += (-0.85 - z.model.root.position.y) * Math.min(1, dt * 4); if (Math.random() < dt * 3) g.vfx.sparkle(_v.set(z.x, 0.08, z.r), 0xdff6ff, 1); }
     },
@@ -284,7 +284,7 @@ export const ZCOMP = {
       z.arpT -= dt; if (z.arpT > 0) return;
       const s = g.soldiers.filter((s) => s.r === z.r && s.x < z.x - 0.6 && z.x - s.x < 4 && !s.sumergido).sort((a, b) => b.x - a.x)[0];
       if (!s) { z.arpT = 0.5; return; }
-      z.arpT = 9; z.model.play('shoot');
+      z.arpT = 9; z.model.play('shoot'); g.sfx('z_arpon', z.x);
       g._haz(new THREE.Vector3(z.x - 0.2, 0.9, z.r), new THREE.Vector3(s.x, 0.6, s.r), 0x9a7a50, 0.015);
       const nc = s.c + 1;
       if (nc <= 8 && nc < z.x - 0.5 && !g.grid[s.r][nc] && !g._tumbaEn(nc, s.r) && s.def.tipo !== 'muro') { g._moverSoldier(s, nc); g.sfx('impacto_metal', s.x, { pitch: 1.4 }); }
@@ -307,7 +307,7 @@ export const ZCOMP = {
   crio: {
     alEncontrar(g, z, s) {
       if (z.criUsado) return false;
-      z.criUsado = true; z.model.play('shoot');
+      z.criUsado = true; z.model.play('shoot'); g.sfx('z_nitrogeno', z.x);
       for (let i = 0; i < 6; i++) g.later(i * 0.05, () => g.vfx.trail(_v.set(z.x - 0.15 - i * 0.06, 0.7, z.r), 0xdff4ff, 0.25));
       g.later(0.3, () => g._congelarSoldado(s, 12));
       return true;
@@ -318,7 +318,7 @@ export const ZCOMP = {
       if (z.descargado || z.x > 6.2) return;
       z.descargado = true;
       for (let i = 0; i < 3; i++) { const n = g._spawnZombie(i === 2 ? 'casco' : 'recluta', z.r, z.x + 0.35 * i); n.arco = { x0: z.x, x1: z.x - 0.4 + i * 0.4, t: 0, dur: 0.6, h: 0.7 }; }
-      g.vfx.dust(_v.set(z.x, 0.1, z.r), 16, 1.3); g.sfx('impacto_metal', z.x, { pitch: 0.6 });
+      g.vfx.dust(_v.set(z.x, 0.1, z.r), 16, 1.3); g.sfx('z_trineo', z.x);
       g._killZombie(z, true);
     },
     alEncontrar(g, z) { z.x = Math.min(z.x, 6.2); return true; },
@@ -336,7 +336,7 @@ export const ZCOMP = {
       z.hechizoT -= dt; if (z.hechizoT > 0) return;
       const ops = g.soldiers.filter((s) => s.id !== 'pollo' && !s.def.agua && Math.abs(s.r - z.r) <= 1 && s.x < z.x && z.x - s.x < 3.5 && !(s.congeladoT > 0));
       if (!ops.length) { z.hechizoT = 0.5; return; }
-      z.hechizoT = 9; z.model.play('summon');
+      z.hechizoT = 9; z.model.play('summon'); g.sfx('ev_hechizo', z.x);
       const s = ops.sort((a, b) => b.x - a.x)[0];
       g._rayo(new THREE.Vector3(z.x - 0.2, 1.2, z.r), new THREE.Vector3(s.x, 0.6, s.r));
       g.later(0.35, () => {
@@ -344,7 +344,7 @@ export const ZCOMP = {
         const { c, r } = s; g._removeSoldier(s, true);
         g._placeSoldier('pollo', c, r);
         g.vfx.sparkle(_v.set(c, 0.6, r), 0xc080ff, 16); g.vfx.ring(_v.set(c, 0.05, r), 0.8, 0xc080ff);
-        g.sfx('racion_recoge', c, { pitch: 1.8 });
+        g.sfx('ev_gallina', c);
       });
     },
   },
@@ -352,7 +352,7 @@ export const ZCOMP = {
   bufon: {
     esquivar(g, z, src) {
       if (src !== 'bala' && src !== 'fuego' || Math.random() > 0.33) return false;
-      z.model.play('jump'); g.vfx.sparkle(_v.set(z.x, 1, z.r), 0xffe070, 4);
+      z.model.play('jump'); g.vfx.sparkle(_v.set(z.x, 1, z.r), 0xffe070, 4); g.sfx('z_esquiva', z.x, { volume: 0.6 });
       return true;
     },
   },
@@ -362,7 +362,7 @@ export const ZCOMP = {
       if (z.golpeo) return false;
       z.golpeo = true; z.model.play('smash');
       if (s.blindaje) g._danarBlindaje(s, 1500); else s.hp -= 1000;
-      s.flash = 1; g.vfx.dust(_v.set(s.x, 0.3, s.r), 16, 1.4); g.vfx.shake = Math.max(g.vfx.shake, 0.08); g.sfx('impacto_metal', s.x, { pitch: 0.5 });
+      s.flash = 1; g.vfx.dust(_v.set(s.x, 0.3, s.r), 16, 1.4); g.vfx.shake = Math.max(g.vfx.shake, 0.08); g.sfx('z_ariete', s.x);
       if (s.hp <= 0) g._removeSoldier(s);
       g._stunZombie(z, 0.8);
       return true;
@@ -376,7 +376,7 @@ export const ZCOMP = {
         if (z.stunT > 0 || z.frozenT > 0) return true;
         z.flechaT = (z.flechaT ?? 0.8) - dt;
         if (z.flechaT <= 0) {
-          z.flechaT = 2.2; z.model.play('shoot');
+          z.flechaT = 2.2; z.model.play('shoot'); g.sfx('z_flecha', z.x, { volume: 0.7, pitch: 0.9 + Math.random() * 0.2 });
           g._haz(new THREE.Vector3(z.x - 0.2, 0.9, z.r), new THREE.Vector3(s.x + 0.1, 0.7, s.r), 0x9a7a50, 0.012);
           g.later(0.15, () => { if (!s.alive) return; if (s.blindaje) g._danarBlindaje(s, 25); else s.hp -= 25; s.flash = 0.8; if (s.hp <= 0) g._removeSoldier(s); });
         }
@@ -404,7 +404,7 @@ export const ZCOMP = {
       if (s.def.bloqueaSaltos) return false;
       const x1 = s.x - 0.6;
       if (g.soldiers.some((o) => o.r === z.r && Math.abs(o.x - x1) < 0.45 && o.bloquea)) return false;
-      z.model.play('jump'); z.arco = { x0: z.x, x1, t: 0, dur: 0.9, h: 0.25, giro: true };
+      z.model.play('jump'); z.arco = { x0: z.x, x1, t: 0, dur: 0.9, h: 0.25, giro: true }; g.sfx('z_scratch', z.x, { volume: 0.7 });
       g.vfx.dust(_v.set(z.x, 0.05, z.r), 10, 1);
       return true;
     },
@@ -416,7 +416,7 @@ export const ZCOMP = {
       z.acordeT -= dt; if (z.acordeT > 0) return;
       z.acordeT = 10; z.model.play('summon');
       for (let i = 0; i < 4; i++) g.later(i * 0.1, () => g.vfx.ring(_v.set(z.x - i * 1.2, 0.6, z.r), 0.8, 0xff4060));
-      g.sfx('explosion', z.x, { pitch: 0.5, volume: 0.8 }); g.vfx.shake = Math.max(g.vfx.shake, 0.05);
+      g.sfx('ev_acorde', z.x); g.vfx.shake = Math.max(g.vfx.shake, 0.05);
       for (const s of g.soldiers) if (s.r === z.r && s.x < z.x) { s.aturdidoT = 3; setTint(s.mats, 0xffe070, 0.35); }
     },
   },

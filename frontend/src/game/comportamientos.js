@@ -19,7 +19,7 @@ export const COMPORTAMIENTOS = {
       if (s.def.musical && g.musica === 'rock') valor *= 2;
       if (g.soldiers.some((o) => o.def.tipo === 'intendente' && o !== s && Math.abs(o.c - s.c) <= 1 && Math.abs(o.r - s.r) <= 1)) valor = Math.round(valor * 1.5);
       const d = s.model.play('produce') || 0.6;
-      g.sfx('cocinar', s.x, { volume: 0.6 });
+      g.sfxSoldado(s, 'cocinar', { volume: 0.6 });
       const n = Math.max(1, Math.round(valor / 25));
       for (let i = 0; i < n; i++) g.later(d * 0.85 + i * 0.18, () => {
         if (!s.alive) return;
@@ -171,7 +171,7 @@ export const COMPORTAMIENTOS = {
 
   // ---------------- Ventilador: expulsa a los voladores ----------------
   ventilador: {
-    alColocar(g, s) { s.t2 = 0; s.model.play('shoot'); g.sfx('minitanque', s.x, { pitch: 1.8, volume: 0.5 }); },
+    alColocar(g, s) { s.t2 = 0; s.model.play('shoot'); g.sfx('ventilador', s.x, { volume: 0.8 }); },
     actualizar(g, s, dt) {
       s.t2 += dt;
       if (Math.random() < 0.6) g.vfx.trail(_v.set(s.x + 0.4 + Math.random() * 3, 0.3 + Math.random() * 1.5, Math.random() * 4.4), 0xffffff, 0.1);
@@ -191,7 +191,7 @@ export const COMPORTAMIENTOS = {
     disparar(g, s, x, r) {
       s.listo = false; s.carga = s.def.canon.carga;
       s.model.play('shoot'); s.model.muzzle.getWorldPosition(_v);
-      g.vfx.muzzle(_v.clone(), 1, 2); g.vfx.shake = Math.max(g.vfx.shake, 0.15); g.sfx('mortero_salida', s.x, { pitch: 0.7 });
+      g.vfx.muzzle(_v.clone(), 1, 2); g.vfx.shake = Math.max(g.vfx.shake, 0.15); g.sfxSoldado(s, 'mortero_salida', { pitch: 0.7 });
       g.later(0.9, () => { const c = s.def.canon; g._explosion(x, r, c.danio, c.radioX, c.radioFilas, 1.3); });
     },
   },
@@ -210,7 +210,7 @@ export const COMPORTAMIENTOS = {
       for (let i = 0; i < 14; i++) g.later(i * 0.018, () => g.vfx.fire(_v.set(o.x + (i / 14) * L.alcance, o.y - 0.15 + Math.random() * 0.2, s.r + (Math.random() - 0.5) * 0.2)));
       for (let i = 0; i < 4; i++) g.later(i * 0.05, () => g.vfx.trail(_v.set(o.x + 0.5 + i * 0.9, o.y, s.r), 0x444040, 0.18));
       for (const z of zs) { g._damageZombie(z, L.danio, 'fuego'); z.slowT = 0; z.frozenT = 0; }
-      g.sfx('explosion', s.x, { volume: 0.35, pitch: 1.6 });
+      g.sfxSoldado(s, 'explosion', { volume: 0.35, pitch: 1.6 });
     },
   },
 
@@ -273,7 +273,7 @@ export const COMPORTAMIENTOS = {
         desde = hasta;
         actual = g.zombies.filter((z) => !z.dying && !z.bajoTierra && !golpeados.has(z) && Math.hypot(z.x - hasta.x, z.r - hasta.z) < 1.6).sort((a, b) => Math.hypot(a.x - hasta.x, a.r - hasta.z) - Math.hypot(b.x - hasta.x, b.r - hasta.z))[0];
       }
-      g.sfx('impacto_metal', s.x, { pitch: 2.2, volume: 0.5 });
+      g.sfxSoldado(s, 'impacto_metal', { pitch: 2.2, volume: 0.5 });
     },
   },
   senuelo: {
@@ -281,7 +281,10 @@ export const COMPORTAMIENTOS = {
     actualizar(g, s) {
       for (const z of g.zombies) {
         if (z.dying || z.volando || z.def.grande || z.cambiando || Math.abs(z.r - s.r) !== 1) continue;
-        if (z.x > s.x && z.x < s.x + s.def.atrae) { z.cambiando = true; z.zDesde = z.r; z.r = s.r; z.cambioT = 0; s.model.play('shoot'); }
+        if (z.x > s.x && z.x < s.x + s.def.atrae) {
+          z.cambiando = true; z.zDesde = z.r; z.r = s.r; z.cambioT = 0; s.model.play('shoot');
+          if (s.t - (s.gritoT ?? -9) > 2) { s.gritoT = s.t; g.sfx('senuelo_grito', s.x, { volume: 0.8 }); } // "¡eh, acá!" (como mucho cada 2 s)
+        }
       }
     },
   },
@@ -294,7 +297,7 @@ export const COMPORTAMIENTOS = {
       s.carga = s.def.aturde.recarga; s.model.play('shoot');
       for (const z of zs) g._stunZombie(z, s.def.aturde.t);
       g.vfx.sparkle(_v.set(s.x, 0.4, s.r), 0xffe060, 12); g.vfx.ring(_v.set(s.x, 0, s.r), 0.9, 0xffe060);
-      g.sfx('explosion', s.x, { pitch: 1.8, volume: 0.4 });
+      g.sfx('mareo', s.x, { volume: 0.8 });
     },
   },
   picante: {
@@ -320,7 +323,7 @@ export const COMPORTAMIENTOS = {
       if (!z) return;
       s.model.play('shoot');
       z.arco = { x0: z.x, x1: 9.2, t: 0, dur: 1.2, h: 3 }; z.eating = null;
-      g.sfx('pala', s.x, { pitch: 0.5 }); g.later(0.3, () => g._removeSoldier(s, true));
+      g.sfx('boing', s.x); g.later(0.3, () => g._removeSoldier(s, true));
     },
   },
 
@@ -334,7 +337,7 @@ export const COMPORTAMIENTOS = {
       s.timer = s.def.disparo.intervalo; s.model.play('shoot');
       const dirs = [[0, -1], [0, 1], [-1, 0], [0.82, -0.57], [0.82, 0.57]];
       for (const [dx, dz] of dirs) g._balaLibre(s, dx, dz, s.def.disparo.danio);
-      g.sfx('pistola', s.x, { pitch: 1.5, volume: 0.6 });
+      g.sfxSoldado(s, 'pistola', { pitch: 1.5, volume: 0.6 });
     },
   },
   lupa: {
@@ -347,7 +350,7 @@ export const COMPORTAMIENTOS = {
       s.timer = R0.intervalo; g.raciones -= R0.costo; s.model.play('shoot');
       s.model.muzzle.getWorldPosition(_v); g._haz(_v.clone(), new THREE.Vector3(z.x, 0.7, z.r), 0xffe680, 0.07);
       g._damageZombie(z, R0.danio, 'fuego'); g.vfx.explosion(_v.set(z.x, 0.6, z.r), 0.3);
-      g.sfx('hielo', s.x, { pitch: 1.8, volume: 0.6 });
+      g.sfxSoldado(s, 'laser', { pitch: 0.55, volume: 0.6 });
     },
   },
   sonico: {
@@ -360,7 +363,7 @@ export const COMPORTAMIENTOS = {
       s.timer = o.intervalo; s.model.play('shoot');
       g.vfx.ring(_v.set(s.x, 0, s.r), o.radio * 1.4, 0xff70d0); g.vfx.ring(_v.set(s.x, 0.5, s.r), o.radio, 0xffffff);
       for (const z of zs) g._damageZombie(z, o.danio, 'sonido');
-      g.sfx('explosion', s.x, { pitch: 2.4, volume: 0.5 });
+      g.sfxSoldado(s, 'explosion', { pitch: 2.4, volume: 0.5 });
     },
   },
   ventisca: {
@@ -396,7 +399,7 @@ export const COMPORTAMIENTOS = {
       s.model.muzzle.getWorldPosition(_v); const a = _v.clone();
       g._haz(a, new THREE.Vector3(10.5, a.y, s.r), 0xff3060, 0.05);
       for (const z of g.zombies) if (!z.dying && !z.volando && z.r === s.r && z.x > s.x) { g._damageZombie(z, s.def.laser.danio, 'laser'); g.vfx.sparkle(_v.set(z.x, a.y, z.r), 0xff6080, 4); }
-      g.sfx('hielo', s.x, { pitch: 2.5, volume: 0.6 });
+      g.sfxSoldado(s, 'laser', { volume: 0.6 });
     },
   },
   plasma: {
@@ -419,7 +422,7 @@ export const COMPORTAMIENTOS = {
       if (!z) return;
       s.model.play('shoot');
       for (let i = 0; i < 3; i++) g.vfx.ring(_v.set(s.x, 0.06, s.r), 0.4 + i * 0.3, 0xffffff);
-      g.sfx('hielo', s.x, { pitch: 0.4, volume: 0.9 });
+      g.sfx('red_agua', s.x, { volume: 0.9 });
       if (z.def.grande) g._damageZombie(z, 1800, 'red');
       else { z.bajoTierra = false; z.volando = false; g._tragar(z, s); }
       g._removeSoldier(s, true);
@@ -454,7 +457,7 @@ export const COMPORTAMIENTOS = {
       s.timer = f.intervalo; s.model.play('shoot');
       g.vfx.ring(_v.set(s.x, 0.05, s.r), f.radio * 1.3, 0xfff2a0); g.vfx.sparkle(_v.set(s.x, 1.1, s.r), 0xfff2a0, 14);
       for (const z of zs) g._stunZombie(z, f.aturde);
-      g.sfx('racion_recoge', s.x, { pitch: 0.5, volume: 0.6 });
+      g.sfx('faro', s.x, { volume: 0.7 });
     },
   },
 
@@ -467,7 +470,7 @@ export const COMPORTAMIENTOS = {
     // El propio modelo (bola con cara) rueda por la fila y crece mientras junta nieve.
     alColocar(g, s) {
       s.model.play('shoot'); s.hits = new Set(); s.bola = { x: s.x };
-      g.sfx('minitanque', s.x, { pitch: 0.6 });
+      g.sfx('avalancha', s.x);
     },
     actualizar(g, s, dt) {
       const b = s.bola; if (!b) return;
@@ -484,7 +487,7 @@ export const COMPORTAMIENTOS = {
     },
   },
   quitanieves: {
-    alColocar(g, s) { s.t2 = 0; s.model.play('shoot'); g.sfx('minitanque', s.x, { pitch: 0.8 }); },
+    alColocar(g, s) { s.t2 = 0; s.model.play('shoot'); g.sfx('quitanieves', s.x); },
     actualizar(g, s, dt) {
       s.t2 += dt;
       if (s.t2 > 0.4 && !s.hecho) {
@@ -500,11 +503,14 @@ export const COMPORTAMIENTOS = {
 
   // ---------------- Mundo 8 ----------------
   corneta: {
-    alColocar(g, s) { s.notaT = 0; },
+    alColocar(g, s) { s.notaT = 0; s.notaN = 0; },
     actualizar(g, s, dt) {
       const c = s.def.corneta;
       for (const o of g.soldiers) if (o !== s && o.timer !== undefined && Math.abs(o.c - s.c) <= c.radio && Math.abs(o.r - s.r) <= c.radio && o.def.tipo !== 'generador' && o.def.tipo !== 'mina') o.timer -= dt * c.extra;
-      s.notaT -= dt; if (s.notaT <= 0) { s.notaT = 1.2; s.model.play('shoot'); s.model.muzzle.getWorldPosition(_v); g.vfx.sparkle(_v, 0xffd84a, 3); }
+      s.notaT -= dt; if (s.notaT <= 0) {
+        s.notaT = 1.2; s.model.play('shoot'); s.model.muzzle.getWorldPosition(_v); g.vfx.sparkle(_v, 0xffd84a, 3);
+        if ((s.notaN = (s.notaN || 0) + 1) % 5 === 1) g.sfx('corneta_floreo', s.x, { volume: 0.4 }); // floreo 1 de cada 5 notas (~6 s)
+      }
     },
   },
   medico: {
@@ -540,7 +546,7 @@ export const COMPORTAMIENTOS = {
       s.timer = a.intervalo; s.model.play('shoot');
       for (let i = 0; i < 3; i++) g.later(i * 0.08, () => g.vfx.ring(_v.set(s.x + 0.4 + i * 0.5, 0.5, s.r), 0.4 + i * 0.2, 0xff60c0));
       for (const z of zs) if (!z.def.grande) { z.empuje = a.empuje; z.eating = null; }
-      g.sfx('explosion', s.x, { pitch: 2.2, volume: 0.5 });
+      g.sfxSoldado(s, 'explosion', { pitch: 2.2, volume: 0.5 });
     },
   },
   opera: {
@@ -552,12 +558,15 @@ export const COMPORTAMIENTOS = {
       s.timer = s.def.opera.intervalo; s.model.play('shoot');
       g.vfx.ring(_v.set(s.x, 0.8, s.r), 3, 0xffd0ff); g.vfx.ring(_v.set(s.x, 0.8, s.r), 1.8, 0xffffff);
       for (const z of zs) { g._damageZombie(z, s.def.opera.danio, 'sonido'); g.vfx.sparkle(_v.set(z.x, 1.1, z.r), 0xffd0ff, 2); }
-      g.sfx('racion_recoge', s.x, { pitch: 2.4, volume: 0.7 });
+      g.sfxSoldado(s, 'soprano', { volume: 0.7 });
     },
   },
   pollo: {
-    alColocar(g, s) { s.cacaT = 2; },
-    actualizar(g, s, dt) { s.cacaT -= dt; if (s.cacaT <= 0) { s.cacaT = R(2, 5); s.model.play('shoot'); g.vfx.sparkle(_v.set(s.x, 0.6, s.r), 0xffffff, 3); } },
+    alColocar(g, s) { s.cacaT = 2; s.cacareoT = R(6, 12); },
+    actualizar(g, s, dt) {
+      s.cacaT -= dt; if (s.cacaT <= 0) { s.cacaT = R(2, 5); s.model.play('shoot'); g.vfx.sparkle(_v.set(s.x, 0.6, s.r), 0xffffff, 3); }
+      s.cacareoT -= dt; if (s.cacareoT <= 0) { s.cacareoT = R(6, 12); g.sfx('ev_gallina', s.x, { volume: 0.3 }); } // cacarea cada tanto
+    },
   },
 
   // ---------------- Cuerpo a cuerpo: golpea delante y detrás ----------------
@@ -575,7 +584,7 @@ export const COMPORTAMIENTOS = {
       s.model.play(dir > 0 ? 'shoot' : 'shoot_back');
       g._damageZombie(z, c.danio, 'golpe');
       g.vfx.impact(_v.set(z.x - 0.2 * dir, 0.6, z.r), 0x9bd25a, z.armor > 0);
-      g.sfx('impacto', z.x, { volume: 0.5, pitch: R(1.1, 1.4) });
+      g.sfxSoldado(s, 'impacto', { volume: 0.5, pitch: R(1.1, 1.4) }, z.x);
     },
   },
 };

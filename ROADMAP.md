@@ -49,27 +49,30 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 **Pendiente:**
 - Probar los jefes con jugador real (el bot no masifica ametralladoras; un humano debería ganar con más margen).
 - Jetpack: se dejó en 0.45 (a 0.5 ya rompía 5-2 y 5-5).
-- El cartel "♪ BALADA ♪" puede tapar ~2 s una cabeza de la fila de arriba.
-- Probar el selector de dificultad con jugador real (sobre todo que Fácil se sienta accesible y Difícil justo).
+- Probar el reajuste de dificultad del 23/12 con jugador real: Normal "exigente pero justo" (sin raciones de sobra), y los puntos duros 2-9, 3-5, Mundo 3 de noche y Mundo 9.
 
 **Hecho (23/12):**
 - [x] **Selector de dificultad** Fácil 🌱 / Normal 🎖 / Difícil 💀 (`DIFICULTAD` en `game/config.js`). Decisiones del usuario:
   - Se elige al empezar la campaña y queda **fija**; la única excepción: tras **2 derrotas seguidas** en un nivel (en Normal o Difícil) la pantalla de derrota ofrece con humor "¿bajamos un cambio?" (sólo hacia abajo, sin obligar).
-  - Difícil **no recorta raciones** (+25 % iniciales, ×1.1 de ritmo): el reto viene de los zombis. Ganar en Difícil deja una **medalla 🏅** en el nodo del mapa (sólo estética).
-  - Los jefes Zombot se ablandan en Fácil igual que el resto.
-  - Normal = base un poco más amable que el balance anterior; Difícil ≈ el balance anterior con más raciones.
+  - Ganar en Difícil deja una **medalla 🏅** en el nodo del mapa (sólo estética). Los jefes Zombot se escalan igual que el resto.
+  - **Reajuste del 23/12 (con el usuario):** el primer Normal (zombis ×0.85, cielo cada 7-10 s, 30 s de espera) era demasiado fácil (terminaba niveles con 6000 raciones); el juego base sin descuentos (×1, cielo cada 11-15 s, 20 s) hacía perder al bot casi todo. Quedó el **punto medio**:
     | Perilla | Fácil | Normal | Difícil |
     |---|---|---|---|
-    | Vida de zombis y jefes | ×0.64 | ×0.85 | ×1.02 |
-    | Velocidad de zombis | ×0.86 | ×0.95 | ×1.05 |
-    | Zombis por oleada | ×0.68 | ×0.85 | ×1.02 |
-    | Antes de la 1.ª oleada | +20 s | +5 s | base |
-    | Raciones iniciales | ×1.25 | base | ×1.25 |
-    | Ritmo de raciones | ×1.1 | base | ×1.1 |
+    | Vida de zombis y jefes | ×0.8 | ×0.92 | ×1.1 |
+    | Zombis por oleada | ×0.8 | ×0.92 | ×1.1 |
+    | Velocidad de zombis | ×0.9 | ×0.97 | ×1.08 |
+    | Mordida (daño a soldados) | ×0.8 | ×1 | ×1.2 |
+    | Espera de la 1.ª oleada (Día 1 de cada mundo: +10 s) | 35 s | 25 s | 20 s |
+    | Raciones iniciales | 65 | 50 | 50 |
+    | Ritmo de raciones | +10 % | base | base |
+    Base para todos: cocinero cada 21.6 s (`ECONOMIA.ritmoRaciones = 0.9`); cielo: 1.ª ración a los 6.3 s y después cada 9.9-12.6 s. Tumbas: su vida también se escala con la dificultad.
+    Bot "bueno" (14 niveles): Fácil 14/14; Normal ~6 de 10 (muchas veces salvándose con los tanques); Difícil 2/14. Más duros en Normal para el bot: 2-9, 3-5, Mundo 9 → **a probar por el usuario**.
   - Opciones muestra la dificultad (fija) y ofrece "Campaña nueva" (con confirmación; conserva el sonido). Las partidas guardadas de antes eligen dificultad la próxima vez que entran al mapa.
   - `tools/bot_balance.mjs --dif facil|normal|dificil`.
 - [x] **Bug (reportado por el usuario): victoria antes de la última oleada.** Al terminar el cartel "¡ÚLTIMA OLEADA!" la oleada se marcaba como "toda salida" en el mismo instante en que se agendaba; si el campo estaba limpio, se ganaba sin que saliera ni un zombi. Ahora se cuentan los zombis agendados (`wave.pendientes`) y la victoria espera a que salgan y mueran todos (incluidos los de las tumbas). Ojo: los resultados viejos del bot pueden tener "victorias" de este tipo; la última oleada ahora se pelea siempre.
-- [x] **Bug (reportado por el usuario): selección de tropas en PC.** Al pasar el mouse por un soldado, la descripción agrandaba la caja de abajo, el panel crecía, la pantalla (centrada) se corría y la tarjeta se escapaba del mouse en un bucle. La caja de descripción ahora tiene tamaño fijo (y achica la letra si un texto largo no entra); medido en 1280×720 a 1920×1080 y celular: nada se mueve ni se corta.
+- [x] **Bug (reportado por el usuario): selección de tropas en PC.** Al pasar el mouse por un soldado, la descripción agrandaba la caja de abajo, el panel crecía, la pantalla (centrada) se corría y la tarjeta se escapaba del mouse en un bucle. La caja de descripción ahora tiene tamaño fijo (y achica la letra si un texto largo no entra); medido en 1280×720 a 1920×1080 y celular: nada se mueve ni se corta. Después, a pedido del usuario (la letra quedaba chica): en PC, al pasar el mouse aparece una **ficha grande flotante** al lado del soldado (retrato, nombre, rol, costo, descripción) que no ocupa lugar en el panel; en el celular sigue la descripción abajo al tocar.
+- [x] Cartel "♪ BALADA ♪" (y la tormenta de arena): los carteles que se repiten durante el nivel van debajo del tablero, sin tapar zombis.
+- [x] **Mundo 3 (Frente Nocturno):** el bot lo perdía desde el nivel 6 en Normal (noche sin raciones del cielo + tumbas que absorben balas). Ahora tiene 8 lugares (la noche pide dos cocineros y las tumbas un zapador), 5 tumbas en 3-8 y 3-9 (eran 7), dificultad 1.3/1.38/1.3 en 8-10 y la vida de las tumbas se escala con la dificultad. `tools/bot_balance.mjs` acepta `AJUSTE='js'` para probar cambios sin tocar config.js.
 
 ---
 
@@ -99,7 +102,10 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - [x] VFX v1 (partículas GPU, escombros con física, ondas) — revisión AAA en Fase 3
 - [x] (VFX AAA) (fogonazos, casquillos, explosiones, hielo, polvo, partículas de comida)
 - [x] HUD, menús, banners, pausa, velocidad x2 (núcleo)
-- [~] Subagente E: audio procedural (sfx + música)
+- [x] Subagente E: audio procedural (sfx + música) — **ronda 2 (23/12):** 3 agentes en paralelo (armas por soldado `sfx_armas.js`; voces de zombis, jefes y eventos de mundo `sfx_mundo.js`; música por mundo `batalla_N`/`oleada_N`, `jefe`, y rock/balada/metal reales en el Mundo 9), 2 revisores independientes (técnico y de diseño) y juez (`veredicto.md`); correcciones en dos paquetes (motor: voces que se detienen de verdad, presupuesto de nodos, modo liviano en celular, silencio al terminar, audio fuera del bundle principal; contenido: sonidos más baratos y menos chillones, sonidos que faltaban, Mundo 9 en la misma tonalidad con cambios a tempo). Página de prueba de oído: `/sonidos.html` (sólo en desarrollo).
+  - Pendiente (diferido por el juez): melodía propia por mundo y sección de respiro; efectos musicales (guitarra, tambores) a tempo y en el acorde de la música; pares amigo/enemigo que suenan parecido (guitarrista vs estrella de rock, coloso vs cañón); detalles de sonido (lupa, escopeta, pimentero, bajista, doble gatillo, generador, groupie, ladrón); fundido de igual potencia; banco de pruebas offline configurable; variante liviana de la música de oleada para celular; reemplazar el "trombón triste" de la derrota.
+  - Metas de rendimiento que quedaron cortas (menores): en modo liviano el pico de fuentes vivas es 206 (meta 120), casi todo música con 0,4 s de anticipación; el Mundo 9 renderiza ~10 % más lento que antes con los mismos eventos (contenido nuevo). En todos los mundos el reloj de audio mejoró (0,6–0,7 → 0,9–1,0).
+  - **A probar de oído por el usuario** (nadie lo escuchó todavía; todo se validó con mediciones).
 
 ## Fase 3 — Bucle de revisión visual AAA
 - [~] Por cada elemento: captura → revisor exigente independiente → comparación a ciegas
