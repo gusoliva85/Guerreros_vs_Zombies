@@ -51,7 +51,7 @@ export class Game {
     this.time = 0;
     this.speed = 1;
     this.paused = false;
-    this.wave = { idx: 0, timer: nivel.primeraOleada, spawnedAll: false, total: nivel.oleadas.length };
+    this.wave = { idx: 0, timer: nivel.primeraOleada, spawnedAll: false, total: nivel.oleadas.length, pendientes: 0 };
     this.skyTimer = nivel.sinCielo ? Infinity : ECONOMIA.caidaCielo.primera * this.ritmoRaciones;
     this.tumbas = [];
     this.charcos = [];
@@ -1111,7 +1111,9 @@ export class Game {
   _updateWaves(dt) {
     const w = this.wave;
     if (w.spawnedAll) {
-      if (this.zombies.length === 0 && this.state === 'playing') this._win();
+      // pendientes = zombis de la última oleada que todavía no salieron (salen escalonados):
+      // sin esto, matar al primero antes de que aparezca el segundo daba la victoria antes de tiempo.
+      if (w.pendientes === 0 && this.zombies.length === 0 && this.state === 'playing') this._win();
       return;
     }
     w.timer -= dt;
@@ -1125,14 +1127,16 @@ export class Game {
       const tormenta = !Array.isArray(def) && def.tormenta;
       const lista = Array.isArray(def) ? def : def.zombis;
       const ultima = w.idx === w.total - 1;
+      // agenda un spawn de la oleada y lo cuenta como pendiente hasta que se ejecuta
+      const luego = (t, fn) => { w.pendientes++; this.later(t, () => { w.pendientes--; fn(); }); };
       const lanzar = () => {
         w.announcing = false;
         if (tormenta) {
           this.hud.banner('¡TORMENTA DE ARENA!', 'aviso', 2); this.sfx('minitanque', 8, { pitch: 0.5, volume: 0.6 });
           for (let i = 0; i < 40; i++) this.later(i * 0.05, () => this.vfx.dust(_v.set(R(3, 10), R(0, 1.5), R(-0.5, 4.5)), 2, 1.6));
-          lista.forEach((id, i) => this.later(0.6 + i * 0.3, () => { const z = this._spawnZombie(id); if (!z.volando && !z.def.grande && z.def.velocidad > 0) z.arco = { x0: z.x, x1: R(4.5, 7), t: 0, dur: 1.1, h: 0.5, giro: true }; }));
-        } else lista.forEach((id, i) => this.later(i * (masiva ? 0.55 : 1.4), () => this._spawnZombie(id, undefined, ENTRADA_X + R(0, masiva ? 1.2 : 0.4))));
-        if (masiva) this.tumbas.forEach((t, i) => this.later(1 + i * 0.4, () => {
+          lista.forEach((id, i) => luego(0.6 + i * 0.3, () => { const z = this._spawnZombie(id); if (!z.volando && !z.def.grande && z.def.velocidad > 0) z.arco = { x0: z.x, x1: R(4.5, 7), t: 0, dur: 1.1, h: 0.5, giro: true }; }));
+        } else lista.forEach((id, i) => luego(i * (masiva ? 0.55 : 1.4), () => this._spawnZombie(id, undefined, ENTRADA_X + R(0, masiva ? 1.2 : 0.4))));
+        if (masiva) this.tumbas.forEach((t, i) => luego(1 + i * 0.4, () => {
           if (!this.tumbas.includes(t)) return;
           const n = this._spawnZombie(Math.random() < 0.6 ? 'recluta' : 'casco', t.r, t.x - 0.1);
           n.surgir = 0.9; n.model.root.position.y = -0.9; this.vfx.dust(_v.set(t.x, 0, t.r), 12, 1.1); this.sfx('gemido', t.x, { pitch: 0.8 });

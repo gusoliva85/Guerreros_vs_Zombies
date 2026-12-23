@@ -68,6 +68,8 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
     | Ritmo de raciones | ×1.1 | base | ×1.1 |
   - Opciones muestra la dificultad (fija) y ofrece "Campaña nueva" (con confirmación; conserva el sonido). Las partidas guardadas de antes eligen dificultad la próxima vez que entran al mapa.
   - `tools/bot_balance.mjs --dif facil|normal|dificil`.
+- [x] **Bug (reportado por el usuario): victoria antes de la última oleada.** Al terminar el cartel "¡ÚLTIMA OLEADA!" la oleada se marcaba como "toda salida" en el mismo instante en que se agendaba; si el campo estaba limpio, se ganaba sin que saliera ni un zombi. Ahora se cuentan los zombis agendados (`wave.pendientes`) y la victoria espera a que salgan y mueran todos (incluidos los de las tumbas). Ojo: los resultados viejos del bot pueden tener "victorias" de este tipo; la última oleada ahora se pelea siempre.
+- [x] **Bug (reportado por el usuario): selección de tropas en PC.** Al pasar el mouse por un soldado, la descripción agrandaba la caja de abajo, el panel crecía, la pantalla (centrada) se corría y la tarjeta se escapaba del mouse en un bucle. La caja de descripción ahora tiene tamaño fijo (y achica la letra si un texto largo no entra); medido en 1280×720 a 1920×1080 y celular: nada se mueve ni se corta.
 
 ---
 

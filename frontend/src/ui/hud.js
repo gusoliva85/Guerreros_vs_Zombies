@@ -109,7 +109,12 @@ export class HUD {
         : n < max ? `<span class="ayuda">Llevás ${n} de ${max}. Podés salir así, pero con más lugares llenos es más fácil.</span>`
         : `<span class="ayuda">¡Mazo completo! ${tactil ? 'Tocá' : 'Clic en'} un elegido para sacarlo.</span>`;
     };
-    const describir = (id) => { const d = SOLDADOS[id]; info.innerHTML = `<b>${d.nombre}</b> <span class="rol">${d.rol} · ${d.coste} raciones</span><br>${d.desc}`; };
+    const describir = (id) => {
+      const d = SOLDADOS[id]; info.innerHTML = `<div class="txt"><b>${d.nombre}</b> <span class="rol">${d.rol} · ${d.coste} raciones</span><br>${d.desc}</div>`;
+      // la caja tiene tamaño fijo (si creciera, movería la pantalla bajo el mouse): si el texto no entra, se achica la letra
+      const t = info.firstChild;
+      for (let k = 0.95; k >= 0.7 && info.scrollHeight > info.clientHeight + 1; k -= 0.05) t.style.fontSize = `${k}em`;
+    };
     // descripción en la barra de abajo (no un globito que tape el botón): al pasar el mouse o al tocar
     const conInfo = (el) => {
       el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') describir(el.dataset.id); });
